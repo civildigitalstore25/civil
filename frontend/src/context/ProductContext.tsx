@@ -14,6 +14,8 @@ interface ProductContextType {
   bulkDeleteProducts: (ids: string[]) => Promise<{ success: boolean; count: number }>;
   toggleBestSeller: (id: string) => void;
   toggleOutOfStock: (id: string) => void;
+  /** Optimistic bump after a successful file download. */
+  bumpDownloadsCount: (productId: string) => void;
 }
 
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
@@ -137,6 +139,21 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
   }, []);
 
+  const bumpDownloadsCount = useCallback((productId: string) => {
+    const id = String(productId || '').trim();
+    if (!id) return;
+    setProducts((current) =>
+      current.map((item) => {
+        const match =
+          item.id === id ||
+          item._id === id ||
+          item.slug?.toLowerCase() === id.toLowerCase();
+        if (!match) return item;
+        return { ...item, downloadsCount: (item.downloadsCount || 0) + 1 };
+      }),
+    );
+  }, []);
+
   const contextValue = useMemo(
     () => ({
       products,
@@ -150,6 +167,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       bulkDeleteProducts,
       toggleBestSeller,
       toggleOutOfStock,
+      bumpDownloadsCount,
     }),
     [
       products,
@@ -163,6 +181,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       bulkDeleteProducts,
       toggleBestSeller,
       toggleOutOfStock,
+      bumpDownloadsCount,
     ]
   );
 

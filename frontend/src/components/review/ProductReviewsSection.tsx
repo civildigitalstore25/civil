@@ -15,7 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { reviewApi } from '../../services/reviewApi';
+import { notifyReviewsChanged, reviewApi } from '../../services/reviewApi';
 import ConfirmModal from '../admin/ConfirmModal';
 import { ReviewEditorModal } from '../admin/reviews/AdminReviewModals';
 import { StarRating } from './StarRating';
@@ -240,17 +240,15 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
     showToast(result.message, 'error');
   };
 
-  const saveAdminEdit = async (input: ReviewInput): Promise<ReviewFormResult> => {
+  const saveAdminEdit = async (input: ReviewInput & { productId?: string }): Promise<ReviewFormResult> => {
     if (!adminEditing) return { ok: false };
-    const payload: ReviewInput = adminEditing.isAdminCreated
-      ? input
-      : {
-          rating: input.rating,
-          title: input.title,
-          comment: input.comment,
-          ...(input.createdAt ? { createdAt: input.createdAt } : {}),
-        };
-    const result = await reviewApi.admin.update(adminEditing.id, payload);
+    const result = await reviewApi.admin.update(adminEditing.id, {
+      rating: input.rating,
+      title: input.title,
+      comment: input.comment,
+      displayName: input.displayName,
+      createdAt: input.createdAt,
+    });
     if (!result.ok) {
       if (result.sessionExpired || result.status === 404) {
         setAdminEditing(null);
@@ -260,8 +258,26 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
       if (!result.field) showToast(result.message, 'error');
       return { ok: false, ...(result.field ? { field: result.field } : {}), message: result.message };
     }
+    const updated = result.review;
+    setReviews((prev) =>
+      prev.map((row) =>
+        row.id === adminEditing.id
+          ? {
+              ...row,
+              displayName: updated.displayName,
+              rating: updated.rating,
+              title: updated.title,
+              comment: updated.comment,
+              createdAt: updated.createdAt,
+              updatedAt: updated.updatedAt,
+              isAdminCreated: updated.isAdminCreated,
+            }
+          : row,
+      ),
+    );
     setAdminEditing(null);
-    showToast('Review updated successfully.', 'success');
+    showToast(result.message || 'Review updated successfully.', 'success');
+    notifyReviewsChanged();
     void loadReviews(1, false);
     return { ok: true };
   };

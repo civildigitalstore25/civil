@@ -54,7 +54,7 @@ const StatusPill: React.FC<{ status: ReviewStatus }> = ({ status }) => (
 );
 
 export const AdminReviewsPage: React.FC = () => {
-  const { products } = useProducts();
+  const { products, refreshProducts } = useProducts();
   const { logout } = useAuth();
   const { toast, showToast, dismiss } = useReviewToast();
 
@@ -126,6 +126,7 @@ export const AdminReviewsPage: React.FC = () => {
     showToast(message, 'success');
     notifyReviewsChanged();
     void load();
+    void refreshProducts();
   };
 
   const handleFailure = async (result: { status: number; message: string; sessionExpired?: boolean }) => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { reviewApi } from '../../services/reviewApi';
+import { REVIEW_EVENTS, reviewApi } from '../../services/reviewApi';
 import type { RecentReview } from '../../types/review';
 import { reviewInitials } from '../../utils/reviewFormat';
 
@@ -10,11 +10,16 @@ export const HomeReviewsSection: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    void reviewApi.getRecent(6).then((result) => {
-      if (!cancelled && result.ok) setReviews(result.reviews);
-    });
+    const load = () => {
+      void reviewApi.getRecent(6).then((result) => {
+        if (!cancelled && result.ok) setReviews(result.reviews);
+      });
+    };
+    load();
+    window.addEventListener(REVIEW_EVENTS.changed, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(REVIEW_EVENTS.changed, load);
     };
   }, []);
 

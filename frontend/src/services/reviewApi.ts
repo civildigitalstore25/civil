@@ -180,9 +180,17 @@ export const reviewApi = {
       return call<{ review: AdminReview }>('/reviews/admin', { method: 'POST', body: JSON.stringify(input) });
     },
     update(reviewId: string, input: ReviewInput) {
+      // Explicit PUT payload only — never PATCH (backend routes are PUT).
+      const payload: ReviewInput = {
+        rating: input.rating,
+        title: input.title,
+        comment: input.comment,
+        ...(input.displayName !== undefined ? { displayName: input.displayName } : {}),
+        ...(input.createdAt ? { createdAt: input.createdAt } : {}),
+      };
       return call<{ review: AdminReview }>(`/reviews/admin/${enc(reviewId)}`, {
         method: 'PUT',
-        body: JSON.stringify(input),
+        body: JSON.stringify(payload),
       });
     },
     approve(reviewId: string) {

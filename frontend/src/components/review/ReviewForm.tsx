@@ -161,12 +161,11 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
               id="review-date"
               type="date"
               value={reviewDate}
-              max={toReviewDateInputValue(new Date().toISOString())}
               onChange={(e) => setReviewDate(e.target.value)}
               className={inputClass()}
               disabled={submitting}
             />
-            <p className="mt-1 text-[11px] text-slate-500">Optional. Leave blank to use today&apos;s date.</p>
+            <p className="mt-1 text-[11px] text-slate-500">Optional. Leave blank to keep the current date.</p>
           </div>
         )}
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom';
+import { Trash2 } from 'lucide-react';
 import AnnouncementBar from '../components/layout/AnnouncementBar';
 import Header from '../components/layout/Header';
 import Navbar from '../components/layout/Navbar';
@@ -14,7 +15,7 @@ import CouponCard from '../components/cart/CouponCard';
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { cartItems, summary, appliedCoupon, applyCoupon, removeCoupon } = useCart();
+  const { cartItems, summary, appliedCoupon, applyCoupon, removeCoupon, removeItem } = useCart();
   const { currentUser, isAuthenticated, logout } = useAuth();
 
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
@@ -291,6 +292,15 @@ export const CheckoutPage: React.FC = () => {
                       <div className="font-extrabold text-slate-900 shrink-0">
                         ₹{(item.price * item.quantity).toLocaleString('en-IN')}
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.id)}
+                        title={`Remove ${item.name}`}
+                        aria-label={`Remove ${item.name}`}
+                        className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   ))}
                 </div>

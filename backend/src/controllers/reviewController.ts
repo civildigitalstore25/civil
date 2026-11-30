@@ -49,20 +49,19 @@ const parseRating = (value: unknown): number | null => {
     : null;
 };
 
-/** Admins may set a custom review date (YYYY-MM-DD or ISO). Rejects invalid / far-future values. */
+/** Admins may set a custom review date (YYYY-MM-DD or ISO). Rejects invalid values only. */
 const parseAdminCreatedAt = (value: unknown): Date | null => {
   if (typeof value !== 'string' || !value.trim()) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  const max = Date.now() + 24 * 60 * 60 * 1000;
-  if (date.getTime() > max) return null;
   return date;
 };
 
 const persistAdminCreatedAt = async (reviewId: Types.ObjectId, body: Record<string, unknown>) => {
   const createdAt = parseAdminCreatedAt(body.createdAt);
   if (!createdAt) return null;
-  await Review.updateOne({ _id: reviewId }, { $set: { createdAt } });
+  // Use the native collection — Mongoose timestamps block $set/assignment on createdAt.
+  await Review.collection.updateOne({ _id: reviewId }, { $set: { createdAt } });
   return createdAt;
 };
 
@@ -435,10 +434,14 @@ export const createReview = async (req: AuthRequest, res: Response): Promise<voi
         approvedAt: new Date(),
         approvedBy: user._id,
       });
-      const customDate = await persistAdminCreatedAt(review._id as Types.ObjectId, body);
-      if (customDate) review.createdAt = customDate;
+      await persistAdminCreatedAt(review._id as Types.ObjectId, body);
       await syncProductRating(product._id as Types.ObjectId);
-      res.status(201).json({ success: true, message: 'Review published successfully.', review: adminReview(review) });
+      const created = await Review.findById(review._id);
+      res.status(201).json({
+        success: true,
+        message: 'Review published successfully.',
+        review: adminReview(created || review),
+      });
       return;
     }
 
@@ -516,8 +519,8 @@ export const updateReview = async (req: AuthRequest, res: Response): Promise<voi
       return;
     }
 
-    // Admin edit: content changes keep the current status. Custom names only apply to admin-created reviews.
-    if (review.isAdminCreated && body.displayName !== undefined) {
+    // Admin edit: content changes keep the current status. Admins may also rename the display name.
+    if (body.displayName !== undefined) {
       const nameCheck = validateDisplayName(body.displayName);
       if (!nameCheck.ok) return sendError(res, 400, nameCheck.message, 'displayName');
       review.displayName = nameCheck.name;
@@ -526,14 +529,18 @@ export const updateReview = async (req: AuthRequest, res: Response): Promise<voi
     review.title = parsed.value.title;
     review.comment = parsed.value.comment;
     await review.save();
-    const customDate = await persistAdminCreatedAt(review._id as Types.ObjectId, body);
-    if (customDate) review.createdAt = customDate;
+    await persistAdminCreatedAt(review._id as Types.ObjectId, body);
     await syncProductRating(review.product);
-    await review.populate([
+    // Re-read after native createdAt write — document assignment to createdAt is ignored by timestamps.
+    const fresh = await Review.findById(review._id).populate([
       { path: 'product', select: 'name slug' },
       { path: 'user', select: 'name email' },
     ]);
-    res.json({ success: true, message: 'Review updated successfully.', review: adminReview(review) });
+    res.json({
+      success: true,
+      message: 'Review updated successfully.',
+      review: adminReview(fresh || review),
+    });
   } catch (error) {
     handleUnexpected(res, error, 'Unable to update the review right now. Please try again.');
   }
@@ -701,14 +708,17 @@ export const adminCreateReview = async (req: AuthRequest, res: Response): Promis
       approvedAt: new Date(),
       approvedBy: user._id,
     });
-    const customDate = await persistAdminCreatedAt(review._id as Types.ObjectId, body);
-    if (customDate) review.createdAt = customDate;
+    await persistAdminCreatedAt(review._id as Types.ObjectId, body);
     await syncProductRating(product._id as Types.ObjectId);
-    await review.populate([
+    const created = await Review.findById(review._id).populate([
       { path: 'product', select: 'name slug' },
       { path: 'user', select: 'name email' },
     ]);
-    res.status(201).json({ success: true, message: 'Review published successfully.', review: adminReview(review) });
+    res.status(201).json({
+      success: true,
+      message: 'Review published successfully.',
+      review: adminReview(created || review),
+    });
   } catch (error) {
     handleUnexpected(res, error, 'Unable to create the review right now. Please try again.');
   }
@@ -766,7 +776,7 @@ const setStatus = async (req: AuthRequest, res: Response, next: 'approved' | 're
   });
 };
 
-/** PATCH /api/reviews/admin/:reviewId/approve */
+/** PUT /api/reviews/admin/:reviewId/approve */
 export const approveReview = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     await setStatus(req, res, 'approved');
@@ -775,7 +785,7 @@ export const approveReview = async (req: AuthRequest, res: Response): Promise<vo
   }
 };
 
-/** PATCH /api/reviews/admin/:reviewId/reject  body: { reason?: string } */
+/** PUT /api/reviews/admin/:reviewId/reject  body: { reason?: string } */
 export const rejectReview = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     await setStatus(req, res, 'rejected');

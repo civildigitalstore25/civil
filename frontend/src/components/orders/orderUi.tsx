@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Copy, Download, FileArchive, Loader2, RefreshCw } from 'lucide-react';
 import type { Order, OrderItem } from '../../types/order';
+import { useProducts } from '../../context/ProductContext';
 import { downloadService } from '../../services/downloadService';
 
 export const RUPEE = '\u20b9';
@@ -96,6 +97,7 @@ export const CopyButton: React.FC<{ value: string }> = ({ value }) => {
 
 /** Shared download state; uses the existing secure token flow (order + customer email). */
 export const useOrderDownload = () => {
+  const { bumpDownloadsCount } = useProducts();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const download = async (order: Order, item: OrderItem) => {
@@ -104,9 +106,13 @@ export const useOrderDownload = () => {
     setError(null);
     try {
       const result = await downloadService.startDownload(order, item.productId, order.customerEmail);
-      if (!result.success) setError(result.error || `Could not prepare the download for "${itemName(item)}".`);
-    } catch (err: any) {
-      setError(err?.message || `Could not prepare the download for "${itemName(item)}".`);
+      if (!result.success) {
+        setError(result.error || `Could not prepare the download for "${itemName(item)}".`);
+        return;
+      }
+      bumpDownloadsCount(item.productId);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : `Could not prepare the download for "${itemName(item)}".`);
     } finally {
       setBusyKey(null);
     }

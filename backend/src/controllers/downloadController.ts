@@ -248,10 +248,15 @@ export const streamDownload = async (req: Request, res: Response): Promise<void>
     });
 
     res.on('finish', async () => {
-      // Increment downloads count in the background
+      // Increment downloads count in the background (ObjectId or slug productId).
       try {
-        if (productId && /^[0-9a-fA-F]{24}$/.test(productId)) {
-          await Product.findByIdAndUpdate(productId, { $inc: { downloadsCount: 1 } });
+        const pid = String(productId || '').trim();
+        if (pid) {
+          if (/^[0-9a-fA-F]{24}$/.test(pid)) {
+            await Product.findByIdAndUpdate(pid, { $inc: { downloadsCount: 1 } });
+          } else {
+            await Product.findOneAndUpdate({ slug: pid }, { $inc: { downloadsCount: 1 } });
+          }
         }
         if (orderId) {
           await Order.findOneAndUpdate({ orderId }, { $inc: { downloadCount: 1 } });

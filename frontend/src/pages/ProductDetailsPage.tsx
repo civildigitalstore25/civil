@@ -8,6 +8,7 @@ import Breadcrumb from '../components/product/Breadcrumb';
 import ProductGallery from '../components/product/ProductGallery';
 import ProductInfoSection from '../components/product/ProductInfoSection';
 import ProductShareButtons from '../components/product/ProductShareButtons';
+import ProductSeoHelmet from '../components/product/ProductSeoHelmet';
 import ProductTabs from '../components/product/ProductTabs';
 import RelatedProductsSection from '../components/product/RelatedProductsSection';
 import ProductMediaSections from '../components/product/ProductMediaSections';
@@ -81,6 +82,7 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-[#F5A623] selection:text-white">
+      <ProductSeoHelmet product={displayProduct || product} />
       {/* Sticky Header Container */}
       <header className="sticky top-0 z-50 w-full shadow-sm">
         <AnnouncementBar />

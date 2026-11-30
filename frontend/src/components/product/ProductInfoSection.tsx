@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Eye, ShieldCheck, Zap } from 'lucide-react';
+import { Download, Eye, ShieldCheck, Zap } from 'lucide-react';
 import type { Product } from '../../types/product';
 import { useCart } from '../../context/CartContext';
 import ProductAccessPicker from './ProductAccessPicker';
@@ -121,8 +121,15 @@ export const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({ product,
             </span>
           )}
           {(product.downloadsCount || 0) > 0 && (
-            <span className="text-xs font-medium text-slate-500">
-              <span className="font-bold text-slate-800">{product.downloadsCount}</span> downloads
+            <span
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 font-semibold text-slate-700"
+              title="Total successful downloads"
+            >
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              {(product.downloadsCount || 0).toLocaleString('en-IN')}
+              <span className="font-medium text-slate-500">
+                {(product.downloadsCount || 0) === 1 ? 'download' : 'downloads'}
+              </span>
             </span>
           )}
       </div>

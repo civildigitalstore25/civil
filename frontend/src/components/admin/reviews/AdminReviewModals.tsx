@@ -51,8 +51,6 @@ export const ReviewEditorModal: React.FC<ReviewEditorModalProps> = ({ review, pr
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [products, productSearch, productId]);
 
-  const nameEditable = creating || Boolean(review?.isAdminCreated);
-
   const handleSubmit = async (input: ReviewInput): Promise<ReviewFormResult> => {
     if (creating && !productId) {
       setProductError('Please select a product.');
@@ -112,14 +110,13 @@ export const ReviewEditorModal: React.FC<ReviewEditorModalProps> = ({ review, pr
           </p>
           <p className="mt-0.5">
             Reviewer: <span className="font-bold text-slate-900">{review.displayName}</span>
-            {!nameEditable && ' (customer name cannot be changed)'}
           </p>
         </div>
       )}
       <ReviewForm
         heading={creating ? 'Review details' : 'Review content'}
         submitLabel={creating ? 'Publish review' : 'Save changes'}
-        showNameField={nameEditable}
+        showNameField
         showDateField
         autoFocus={false}
         initial={
