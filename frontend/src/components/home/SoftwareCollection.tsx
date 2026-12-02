@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Building2, FolderOpen, Shield, type LucideIcon } from 'lucide-react';
+import { FolderOpen, Shield, type LucideIcon } from 'lucide-react';
 import { useProducts } from '../../context/ProductContext';
 import { useBackendBrands } from '../../hooks/useBackendBrands';
 import { productMatchesCatalog } from '../../utils/catalogMatch';
@@ -34,9 +34,11 @@ const BRAND_MARKS: Record<string, BrandMark> = {
   coreldraw: { image: '/mobilelogo/corel.jpg', color: '#06b6d4', label: 'Corel' },
   antivirus: { icon: Shield, color: '#10b981' },
   projects: { icon: FolderOpen, color: '#a16207' },
-  ebook: { icon: BookOpen, color: '#7c3aed' },
-  'architectural-softwares': { icon: Building2, color: '#0ea5e9' },
-  'structural-softwares': { icon: Building2, color: '#ea580c' },
+  ebook: { image: ebooksLogo, color: '#7c3aed' },
+  ebooks: { image: ebooksLogo, color: '#7c3aed' },
+  'architectural-softwares': { image: revitLogo, color: '#0ea5e9' },
+  'structural-softwares': { image: teklaLogo, color: '#ea580c' },
+  rendering: { image: lumionLogo, color: '#0ea5e9' },
 };
 
 const BRAND_ORDER = [
@@ -83,6 +85,40 @@ const MarkIcon: React.FC<{ mark: BrandMark; label: string; className: string }> 
     <span className="text-xs font-black" style={{ color: mark.color }}>
       {label.slice(0, 2).toUpperCase()}
     </span>
+  );
+};
+
+/** Raised 3D brand tile; tilts toward the pointer on hover. */
+const BrandTile3D: React.FC<{ mark: BrandMark; label: string; active: boolean }> = ({ mark, label, active }) => {
+  const faceRef = useRef<HTMLDivElement>(null);
+
+  const handleMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const face = faceRef.current;
+    if (!face || event.pointerType !== 'mouse') return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - 0.5;
+    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    face.style.setProperty('--tilt-x', `${(-y * 24).toFixed(1)}deg`);
+    face.style.setProperty('--tilt-y', `${(x * 24).toFixed(1)}deg`);
+  };
+
+  const handleLeave = () => {
+    faceRef.current?.style.removeProperty('--tilt-x');
+    faceRef.current?.style.removeProperty('--tilt-y');
+  };
+
+  return (
+    <div
+      className={`brand-tile-3d mb-2 ${active ? 'brand-tile-3d--active' : ''}`}
+      onPointerMove={handleMove}
+      onPointerLeave={handleLeave}
+    >
+      <div ref={faceRef} className="brand-tile-3d__face h-12 w-12 md:h-14 md:w-14 rounded-2xl">
+        <div className="brand-tile-3d__logo flex items-center justify-center">
+          <MarkIcon mark={mark} label={label} className="h-7 w-7 md:h-8 md:w-8" />
+        </div>
+      </div>
+    </div>
   );
 };
 
@@ -192,12 +228,7 @@ export const SoftwareCollection: React.FC = () => {
                       className="relative flex min-w-[88px] md:min-w-[120px] flex-col items-center justify-center px-2 md:px-4 py-3 md:py-4 text-sm md:text-base font-semibold transition-all duration-300 hover:scale-105"
                       style={{ color: isActive ? '#0068ff' : '#0f172a' }}
                     >
-                      <div
-                        className="mb-2 flex h-9 w-9 md:h-11 md:w-11 items-center justify-center rounded-xl"
-                        style={{ backgroundColor: isActive ? `${mark.color}20` : `${mark.color}10` }}
-                      >
-                        <MarkIcon mark={mark} label={label} className="h-5 w-5 md:h-6 md:w-6" />
-                      </div>
+                      <BrandTile3D mark={mark} label={label} active={isActive} />
                       <span className="leading-tight">{label}</span>
                       {isActive && (
                         <span className="absolute bottom-0 left-1/2 h-[3px] w-[60%] -translate-x-1/2 rounded-full bg-[#0068ff]" />

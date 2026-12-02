@@ -11,6 +11,7 @@ import {
 import AdminLayout from '../../components/admin/AdminLayout';
 import AdminOrderImportModal from '../../components/admin/AdminOrderImportModal';
 import AdminPageToolbar from '../../components/admin/AdminPageToolbar';
+import AdminWhatsAppButton from '../../components/admin/AdminWhatsAppButton';
 import { orderService } from '../../services/orderService';
 import type { Order, OrderStatus } from '../../types/order';
 import { downloadExcel, downloadJson, exportDateStamp } from '../../utils/adminExport';
@@ -409,7 +410,14 @@ export const AdminOrdersPage: React.FC = () => {
                       <div className="font-bold text-slate-900">{order.customerName}</div>
                       <div className="text-[11px] text-slate-500 font-medium">{order.customerEmail}</div>
                       {order.customerPhone && (
-                        <div className="text-[11px] text-slate-500">{order.customerPhone}</div>
+                        <div className="mt-1 flex items-center gap-2">
+                          <span className="text-[11px] text-slate-500">{order.customerPhone}</span>
+                          <AdminWhatsAppButton
+                            phone={order.customerPhone}
+                            recipient={order.customerName}
+                            message={`Hi ${order.customerName}, this is Civil Digital Store regarding your order ${order.id} (${order.status}). `}
+                          />
+                        </div>
                       )}
                       {order.shippingAddress && (
                         <div className="text-[10px] text-slate-400 mt-1 line-clamp-1">

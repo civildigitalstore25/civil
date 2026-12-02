@@ -13,6 +13,7 @@ import WhatsAppIcon from '../../components/common/WhatsAppIcon';
 import { cartService } from '../../services/cartService';
 import type { AdminCartRecord } from '../../types/cart';
 import { downloadExcel, downloadJson, exportDateStamp } from '../../utils/adminExport';
+import { normalizePhoneForWhatsApp } from '../../utils/whatsapp';
 
 type CartFilterMode = 'all' | 'multi' | 'high-value' | 'recent-24h';
 
@@ -35,12 +36,6 @@ const formatUpdatedAt = (iso: string): string => {
     second: '2-digit',
     hour12: true,
   });
-};
-
-const normalizePhoneForWhatsApp = (phone: string): string => {
-  const digits = phone.replace(/\D/g, '');
-  if (!digits) return '';
-  return digits.length === 10 ? `91${digits}` : digits;
 };
 
 export const AdminCartsPage: React.FC = () => {

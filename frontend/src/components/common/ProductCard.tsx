@@ -18,9 +18,12 @@ import OfferCountdown from '../product/OfferCountdown';
 interface ProductCardProps {
   product: Product;
   compact?: boolean;
+  /** `list` renders a horizontal row from the md breakpoint up (grid card on small screens). */
+  layout?: 'grid' | 'list';
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product, compact = false }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ product, compact = false, layout = 'grid' }) => {
+  const isList = layout === 'list';
   const { addToCart } = useCart();
   const navigate = useNavigate();
   const [isAdded, setIsAdded] = useState(false);
@@ -67,14 +70,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, compact = fal
     <div
       className={`group flex h-full w-full flex-col justify-between rounded-xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:border-[#F5A623]/80 hover:shadow-xl sm:hover:-translate-y-1 ${
         compact ? 'p-2 sm:p-3 sm:rounded-xl' : 'p-2 sm:p-4 sm:rounded-2xl sm:shadow-md'
-      }`}
+      } ${isList ? 'md:flex-row md:items-center md:justify-start md:gap-4 md:p-3 md:hover:translate-y-0' : ''}`}
     >
-      <div>
+      <div className={isList ? 'md:flex md:min-w-0 md:flex-1 md:items-center md:gap-4' : ''}>
         <Link
           to={`/${product.slug}/`}
           className={`relative block w-full overflow-hidden rounded-lg border border-slate-100 bg-gradient-to-b from-slate-50 to-white ${
             compact ? 'mb-1.5 sm:mb-2.5 aspect-square sm:rounded-lg' : 'mb-2 sm:mb-4 aspect-square sm:aspect-[4/3] sm:rounded-xl'
-          }`}
+          } ${isList ? 'md:mb-0 md:aspect-[4/3] md:w-40 md:shrink-0' : ''}`}
         >
           {product.images[0] ? (
             <div className={`flex h-full w-full items-center justify-center ${compact ? 'p-1 sm:p-2.5' : 'p-1.5 sm:p-4'}`}>
@@ -119,12 +122,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, compact = fal
             )}
           </div>
 
-          <span className="absolute bottom-1.5 left-1.5 hidden items-center gap-1 rounded-md bg-slate-900/85 px-2 py-0.5 text-[10px] font-bold text-emerald-400 backdrop-blur-md sm:bottom-2.5 sm:left-2.5 sm:flex">
+          <span className={`absolute bottom-1.5 left-1.5 hidden items-center gap-1 rounded-md bg-slate-900/85 px-2 py-0.5 text-[10px] font-bold text-emerald-400 backdrop-blur-md sm:bottom-2.5 sm:left-2.5 sm:flex ${isList ? 'md:hidden' : ''}`}>
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
             Instant Download
           </span>
         </Link>
 
+        <div className={isList ? 'md:min-w-0 md:flex-1 md:py-1' : ''}>
         <div className="mb-1 flex items-center justify-between gap-1 sm:mb-2 sm:gap-2">
           <span className="truncate text-[9px] font-extrabold uppercase tracking-wider text-[#F5A623] sm:text-[11px]">
             {displayText(product.brand) || displayText(product.software) || displayText(product.category) || 'Product'}
@@ -162,9 +166,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, compact = fal
             {displayText(product.fileSize) && <span>{displayText(product.fileSize)}</span>}
           </div>
         )}
+        {isList && displayText(product.shortDescription) && (
+          <p className="mt-1 hidden text-xs leading-relaxed text-slate-500 md:line-clamp-2">
+            {displayText(product.shortDescription)}
+          </p>
+        )}
+        {isList && (
+          <span className="mt-2 hidden items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 md:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Instant Download
+          </span>
+        )}
+        </div>
       </div>
 
-      <div className={`border-t border-slate-100 ${compact ? 'pt-1.5 sm:pt-2' : 'pt-1.5 sm:pt-3'}`}>
+      <div
+        className={`border-t border-slate-100 ${compact ? 'pt-1.5 sm:pt-2' : 'pt-1.5 sm:pt-3'} ${
+          isList ? 'md:flex md:w-48 md:shrink-0 md:flex-col md:justify-center md:self-stretch md:border-l md:border-t-0 md:pl-4 md:pt-0' : ''
+        }`}
+      >
         <div className={`flex items-center justify-between gap-1 ${compact ? 'mb-1 sm:mb-1.5' : 'mb-1.5 sm:mb-2'}`}>
           <div className="flex min-w-0 items-baseline gap-1 sm:gap-2">
             {freeOn ? (

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { REVIEW_EVENTS, reviewApi } from '../../services/reviewApi';
 import type { RecentReview } from '../../types/review';
@@ -11,7 +11,7 @@ export const HomeReviewsSection: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     const load = () => {
-      void reviewApi.getRecent(6).then((result) => {
+      void reviewApi.getRecent(12).then((result) => {
         if (!cancelled && result.ok) setReviews(result.reviews);
       });
     };
@@ -22,6 +22,20 @@ export const HomeReviewsSection: React.FC = () => {
       window.removeEventListener(REVIEW_EVENTS.changed, load);
     };
   }, []);
+
+  // Each half of the track holds enough cards to cover wide screens; the track is two identical
+  // halves so translating by -50% loops seamlessly. The second half is hidden from assistive tech.
+  const loopedReviews = useMemo(() => {
+    if (reviews.length === 0) return [];
+    const repeats = Math.max(1, Math.ceil(6 / reviews.length));
+    const half = Array.from({ length: repeats }, (_, copy) =>
+      reviews.map((rev) => ({ rev, copy })),
+    ).flat();
+    return [
+      ...half.map(({ rev, copy }) => ({ rev, key: `a-${copy}-${rev.id}`, hidden: copy > 0 })),
+      ...half.map(({ rev, copy }) => ({ rev, key: `b-${copy}-${rev.id}`, hidden: true })),
+    ];
+  }, [reviews]);
 
   if (reviews.length === 0) return null;
 
@@ -43,12 +57,20 @@ export const HomeReviewsSection: React.FC = () => {
           </p>
         </div>
 
-        {/* Reviews Responsive Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-          {reviews.map((rev) => (
+        {/* One-line auto-scrolling reviews (pauses on hover) */}
+        <div
+          className="reviews-marquee overflow-hidden py-3 -my-3 [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
+          aria-label="Customer reviews"
+        >
+          <div
+            className="reviews-marquee-track"
+            style={{ ['--marquee-duration' as string]: `${Math.max(30, loopedReviews.length * 4)}s` }}
+          >
+          {loopedReviews.map(({ rev, key, hidden }) => (
             <div
-              key={rev.id}
-              className="bg-slate-50 border border-slate-200 hover:border-[#F5A623] p-4 sm:p-6 rounded-2xl shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 hover:-translate-y-1"
+              key={key}
+              aria-hidden={hidden || undefined}
+              className="w-[280px] sm:w-[340px] lg:w-[380px] shrink-0 mr-3 sm:mr-6 bg-slate-50 border border-slate-200 hover:border-[#F5A623] p-4 sm:p-6 rounded-2xl shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4"
             >
               <div className="space-y-3">
                 {/* Header: Avatar, Name & Rating */}
@@ -92,6 +114,7 @@ export const HomeReviewsSection: React.FC = () => {
               </div>
             </div>
           ))}
+          </div>
         </div>
 
       </div>

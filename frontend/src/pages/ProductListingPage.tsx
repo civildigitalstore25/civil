@@ -8,6 +8,12 @@ import ProductCard from '../components/common/ProductCard';
 import FilterSidebar from '../components/filter/FilterSidebar';
 import MobileFilterDrawer from '../components/filter/MobileFilterDrawer';
 import WhatsAppButton from '../components/common/WhatsAppButton';
+import ProductGridViewToggle, {
+  PRODUCT_GRID_CLASSES,
+  PRODUCT_GRID_VIEW_STORAGE_KEY,
+  readStoredProductGridView,
+  type ProductGridView,
+} from '../components/common/ProductGridViewToggle';
 import { useProducts } from '../context/ProductContext';
 import { useBackendBrands } from '../hooks/useBackendBrands';
 import { productApi } from '../services/productApi';
@@ -122,6 +128,16 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
   }, [filters.searchQuery, filters.sortBy, categoryParam, brandParam, filterParam]);
 
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [gridView, setGridView] = useState<ProductGridView>(readStoredProductGridView);
+
+  const handleGridViewChange = (view: ProductGridView) => {
+    setGridView(view);
+    try {
+      window.localStorage.setItem(PRODUCT_GRID_VIEW_STORAGE_KEY, view);
+    } catch {
+      // Storage unavailable (private mode) - the choice just won't persist.
+    }
+  };
 
   const handleFilterChange = (updated: Partial<FilterState>) => {
     setFilters((prev) => ({ ...prev, ...updated }));
@@ -315,9 +331,9 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
           {/* Product Area (9 cols lg) */}
           <div className="lg:col-span-9 space-y-6">
             {/* Top Toolbar: Search + Quick Category Pills + Sort Dropdown */}
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm divide-y divide-slate-100">
               {/* Category Quick Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-4 py-3">
                 {CATEGORY_PILLS.map((pill) => (
                   <button
                     key={pill.label}
@@ -335,10 +351,14 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
               </div>
 
               {/* Count & Sort Selector */}
-              <div className="flex items-center justify-between md:justify-end gap-4 shrink-0">
-                <span className="text-xs font-semibold text-slate-500">
-                  Showing <strong className="text-slate-900">{filteredProducts.length}</strong> products
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                  Showing <strong className="text-slate-900">{filteredProducts.length}</strong>{' '}
+                  {filteredProducts.length === 1 ? 'product' : 'products'}
                 </span>
+
+                <div className="flex items-center gap-3 sm:gap-4">
+                <ProductGridViewToggle value={gridView} onChange={handleGridViewChange} />
 
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-slate-500 font-medium hidden sm:inline">Sort by:</span>
@@ -358,14 +378,20 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
                     <option value="newest">Newest</option>
                   </select>
                 </div>
+                </div>
               </div>
             </div>
 
             {/* Product Cards Grid */}
             {filteredProducts.length > 0 ? (
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+              <div className={`grid ${PRODUCT_GRID_CLASSES[gridView]} gap-3 sm:gap-6`}>
                 {filteredProducts.map((prod) => (
-                  <ProductCard key={prod.id} product={prod} />
+                  <ProductCard
+                    key={prod.id}
+                    product={prod}
+                    compact={gridView === '4'}
+                    layout={gridView === 'list' ? 'list' : 'grid'}
+                  />
                 ))}
               </div>
             ) : (

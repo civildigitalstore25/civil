@@ -29,6 +29,96 @@
   }
 }
 
+/* One-line auto-scrolling reviews strip (track holds the list twice for a seamless loop). */
+@keyframes reviews-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.reviews-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: reviews-marquee var(--marquee-duration, 60s) linear infinite;
+}
+
+.reviews-marquee:hover .reviews-marquee-track,
+.reviews-marquee:focus-within .reviews-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reviews-marquee {
+    overflow-x: auto;
+  }
+  .reviews-marquee-track {
+    animation: none;
+  }
+}
+
+/* 3D brand tile for "Shop by Brand". Tilt is driven by --tilt-x / --tilt-y set on pointer move. */
+.brand-tile-3d {
+  perspective: 600px;
+}
+
+.brand-tile-3d__face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x, 10deg)) rotateY(var(--tilt-y, -10deg));
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  background: linear-gradient(145deg, #ffffff 0%, #eef2f7 100%);
+  box-shadow:
+    1px 1px 0 #cbd5e1,
+    2px 2px 0 #cbd5e1,
+    3px 3px 0 #b6c2d2,
+    4px 4px 0 #b6c2d2,
+    6px 10px 14px rgba(15, 23, 42, 0.22);
+}
+
+.brand-tile-3d__face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 55%);
+  pointer-events: none;
+}
+
+.brand-tile-3d__logo {
+  transform: translateZ(18px);
+  filter: drop-shadow(2px 4px 3px rgba(15, 23, 42, 0.25));
+}
+
+.brand-tile-3d--active .brand-tile-3d__face {
+  box-shadow:
+    1px 1px 0 #93c5fd,
+    2px 2px 0 #93c5fd,
+    3px 3px 0 #60a5fa,
+    4px 4px 0 #60a5fa,
+    6px 10px 16px rgba(0, 104, 255, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-tile-3d__face {
+    transition: none;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Custom scrollbar & smooth rendering */
 html {
   scroll-behavior: smooth;

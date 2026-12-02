@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import AdminPageToolbar from '../../components/admin/AdminPageToolbar';
+import AdminWhatsAppButton from '../../components/admin/AdminWhatsAppButton';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import { useAuth } from '../../hooks/useAuth';
 import type { User, UserRole } from '../../types/user';
@@ -310,6 +311,13 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultTab = 'us
                       {/* Actions */}
                       <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-2">
+                          {/* WhatsApp the user (only when a phone number is on file) */}
+                          <AdminWhatsAppButton
+                            phone={user.phone}
+                            recipient={user.name}
+                            message={`Hi ${user.name}, this is Civil Digital Store. `}
+                          />
+
                           {/* Manage Menu Permissions Button for Admins */}
                           {isAdminView && isUserAdmin && (
                             <button
