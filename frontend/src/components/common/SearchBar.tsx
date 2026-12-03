@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { productApi, type ProductSuggestion } from '../../services/productApi';
+import posthog, { isPostHogEnabled } from '../../posthog';
 
 const CATEGORY_ROUTE_MAP: Record<string, string> = {
   AutoCAD: '/autocad-software/',
@@ -88,12 +89,22 @@ export const SearchBar = () => {
     };
   }, [searchTerm, category]);
 
+  const captureSearch = (resultType: 'results' | 'suggestion') => {
+    if (isPostHogEnabled) {
+      posthog.capture('product_searched', {
+        category,
+        result_type: resultType,
+      });
+    }
+  };
+
   const navigateToSearchResults = () => {
     const trimmed = searchTerm.trim();
     setIsOpen(false);
     setActiveIndex(-1);
 
     if (trimmed) {
+      captureSearch('results');
       const params = new URLSearchParams();
       params.set('search', trimmed);
       if (category !== 'All Categories') {
@@ -104,6 +115,7 @@ export const SearchBar = () => {
     }
 
     if (category !== 'All Categories') {
+      captureSearch('results');
       navigate(CATEGORY_ROUTE_MAP[category] || `/products?category=${encodeURIComponent(category)}`);
       return;
     }
@@ -115,6 +127,7 @@ export const SearchBar = () => {
     e.preventDefault();
     if (activeIndex >= 0 && suggestions[activeIndex]) {
       setIsOpen(false);
+      captureSearch('suggestion');
       navigate(`/${suggestions[activeIndex].slug}/`);
       return;
     }
@@ -124,6 +137,7 @@ export const SearchBar = () => {
   const handleSelectSuggestion = (item: ProductSuggestion) => {
     setIsOpen(false);
     setActiveIndex(-1);
+    captureSearch('suggestion');
     navigate(`/${item.slug}/`);
   };
 

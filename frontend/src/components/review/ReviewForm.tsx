@@ -3,6 +3,7 @@ import { Loader2, ShieldCheck } from 'lucide-react';
 import { StarPicker } from './StarRating';
 import { REVIEW_LIMITS, type ReviewInput } from '../../types/review';
 import { fromReviewDateInput, toReviewDateInputValue } from '../../utils/reviewFormat';
+import posthog, { isPostHogEnabled } from '../../posthog';
 
 export interface ReviewFormResult {
   ok: boolean;
@@ -94,6 +95,12 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
     setSubmitting(true);
     const result = await onSubmit(input);
     setSubmitting(false);
+    if (result.ok && isPostHogEnabled) {
+      posthog.capture('review_submitted', {
+        rating,
+        submission_source: showNameField ? 'administrator' : 'customer',
+      });
+    }
     if (!result.ok && result.message) {
       const field = result.field as keyof Errors | undefined;
       setErrors(field && ['rating', 'title', 'comment', 'displayName'].includes(field) ? { [field]: result.message } : { general: result.message });

@@ -6,6 +6,7 @@ import { couponService } from '../services/couponService';
 import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../hooks/useAuth';
 import { isScheduleActive } from '../utils/productDisplay';
+import posthog, { isPostHogEnabled } from '../posthog';
 
 type AddToCartProduct = Product & {
   brand?: string;
@@ -165,6 +166,17 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [cartProductKey]);
 
   const addToCart = (product: AddToCartProduct, quantity: number = 1) => {
+    const existingItem = cartItems.find((item) => item.productId === product.id || item.id === product.id);
+    if (isPostHogEnabled) {
+      posthog.capture('product_added_to_cart', {
+        product_id: product.id,
+        category: product.category,
+        product_price: product.price,
+        quantity,
+        already_in_cart: Boolean(existingItem),
+      });
+    }
+
     setCartItems((prevItems) => {
       const existingIndex = prevItems.findIndex((item) => item.productId === product.id || item.id === product.id);
       if (existingIndex > -1) {
@@ -209,6 +221,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const removeItem = (id: string) => {
+    const item = cartItems.find((cartItem) => cartItem.id === id || cartItem.productId === id);
+    if (item && isPostHogEnabled) {
+      posthog.capture('cart_item_removed', {
+        product_id: item.productId,
+        category: item.category,
+        quantity: item.quantity,
+      });
+    }
     setCartItems((prevItems) => prevItems.filter((item) => item.id !== id && item.productId !== id));
   };
 
@@ -239,6 +259,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ? `${result.coupon.discountValue}% Off Applied!`
           : `₹${result.coupon.discountValue} Off Applied!`,
       });
+      if (isPostHogEnabled) {
+        posthog.capture('coupon_applied', {
+          discount_type: result.coupon.discountType,
+          discount_value: result.coupon.discountValue,
+          cart_item_count: cartItems.length,
+        });
+      }
       return { success: true, message: result.message };
     }
     return { success: false, message: result.message };

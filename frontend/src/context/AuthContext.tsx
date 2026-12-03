@@ -1,7 +1,8 @@
-import React, { createContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { User, RegisterUserData, UserRole, AuthResult, PasswordChangeData } from '../types/user';
 import { authService } from '../services/authService';
 import { initializeAppData } from '../utils/seedData';
+import posthog, { isPostHogEnabled } from '../posthog';
 
 export interface AuthContextType {
   currentUser: User | null;
@@ -30,6 +31,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [currentUser, setCurrentUser] = useState<User | null>(() => authService.getCurrentUser());
   const [users, setUsers] = useState<User[]>([]);
   const [initialized, setInitialized] = useState(false);
+  const identifiedUserIdRef = useRef<string | null>(currentUser?.id ?? null);
+
+  const identifyUser = useCallback((user: User) => {
+    if (!isPostHogEnabled) return;
+
+    if (identifiedUserIdRef.current && identifiedUserIdRef.current !== user.id) {
+      posthog.reset();
+    }
+
+    posthog.identify(user.id, {
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    });
+    identifiedUserIdRef.current = user.id;
+  }, []);
 
   // Initialize App Data and authenticate user session on startup
   useEffect(() => {
@@ -37,6 +54,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       initializeAppData();
       const activeUser = await authService.fetchMe();
       setCurrentUser(activeUser);
+
+      if (activeUser) {
+        identifyUser(activeUser);
+      } else if (identifiedUserIdRef.current && isPostHogEnabled) {
+        posthog.reset();
+        identifiedUserIdRef.current = null;
+      }
 
       if (activeUser && (activeUser.role === 'admin' || activeUser.role === 'superadmin')) {
         const fetchedUsers = await authService.getUsers();
@@ -46,7 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     initAuth();
-  }, []);
+  }, [identifyUser]);
 
   const refreshUsers = useCallback(async () => {
     const fetchedUsers = await authService.getUsers();
@@ -60,6 +84,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = useCallback(async (identifier: string, password: string) => {
     const result = await authService.login(identifier, password);
     if (result.success && result.user) {
+      identifyUser(result.user);
       setCurrentUser(result.user);
       if (result.user.role === 'admin' || result.user.role === 'superadmin') {
         const fetchedUsers = await authService.getUsers();
@@ -67,21 +92,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
     return result;
-  }, []);
+  }, [identifyUser]);
 
   const register = useCallback(async (data: RegisterUserData) => {
     const result = await authService.register(data);
     if (result.success && result.user) {
+      identifyUser(result.user);
       setCurrentUser(result.user);
     }
     return result;
-  }, []);
+  }, [identifyUser]);
 
   const googleSignIn = useCallback(async (credential: string) => {
     const result = await authService.googleSignIn(credential);
-    if (result.user) setCurrentUser(result.user);
+    if (result.success && result.user) {
+      identifyUser(result.user);
+      setCurrentUser(result.user);
+    }
     return result;
-  }, []);
+  }, [identifyUser]);
 
   const forgotPassword = useCallback(
     (email: string) => authService.forgotPassword(email),
@@ -98,6 +127,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = useCallback(async () => {
     await authService.logout();
+    if (isPostHogEnabled) {
+      posthog.reset();
+    }
+    identifiedUserIdRef.current = null;
     setCurrentUser(null);
     setUsers([]);
   }, []);

@@ -11,6 +11,8 @@ import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/authService';
 import { paymentService } from '../services/paymentService';
 import CouponCard from '../components/cart/CouponCard';
+import posthog, { isPostHogEnabled } from '../posthog';
+import { posthogLog } from '../posthogLogs';
 
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
@@ -123,6 +125,20 @@ export const CheckoutPage: React.FC = () => {
         })),
       });
 
+      const checkoutType = result.freeCheckout ? 'free' : 'payment';
+      if (isPostHogEnabled) {
+        posthog.capture('checkout_started', {
+          cart_item_count: cartItems.length,
+          cart_total: summary.totalPayable,
+          coupon_applied: Boolean(appliedCoupon),
+          checkout_type: checkoutType,
+        });
+      }
+      posthogLog.info('checkout session created', {
+        cart_item_count: cartItems.length,
+        checkout_type: checkoutType,
+      });
+
       if (result.freeCheckout && result.merchantOrderId) {
         navigate(`/payment/result/${encodeURIComponent(result.merchantOrderId)}`);
         return;
@@ -131,6 +147,9 @@ export const CheckoutPage: React.FC = () => {
       // Hand off to the PhonePe hosted payment page. Keep the loading state while the browser navigates.
       window.location.assign(result.redirectUrl as string);
     } catch (err: unknown) {
+      posthogLog.error('checkout session creation failed', {
+        error_type: err instanceof Error ? err.name : 'unknown_error',
+      });
       console.error('PhonePe payment initiation error:', err);
       const message = err instanceof Error ? err.message : 'Unable to start PhonePe payment. Please try again.';
       if (/authorization token|sign in|session/i.test(message)) {

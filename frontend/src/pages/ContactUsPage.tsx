@@ -9,6 +9,7 @@ import WhatsAppIcon from '../components/common/WhatsAppIcon';
 import { storageService } from '../services/storageService';
 import { apiRequest } from '../services/apiClient';
 import { SOCIAL_LINKS, InstagramGlyph } from '../components/common/SocialLinks';
+import posthog, { isPostHogEnabled } from '../posthog';
 
 export const ContactUsPage: React.FC = () => {
   const [name, setName] = useState('');
@@ -52,6 +53,9 @@ export const ContactUsPage: React.FC = () => {
       return;
     }
     setSending(false);
+    if (isPostHogEnabled) {
+      posthog.capture('contact_message_sent');
+    }
 
     // Keep a local copy as before
     const existing = storageService.getItem<any[]>('civil_contact_messages', []);

@@ -7,6 +7,8 @@ import Footer from '../components/layout/Footer';
 import { useCart } from '../context/CartContext';
 import { paymentService, type PaymentStatusOrder } from '../services/paymentService';
 import { orderService } from '../services/orderService';
+import posthog, { isPostHogEnabled } from '../posthog';
+import { posthogLog } from '../posthogLogs';
 
 const MAX_PENDING_CHECKS = 10;
 const CHECK_INTERVAL_MS = 3000;
@@ -35,6 +37,23 @@ export const PaymentResultPage: React.FC = () => {
         setChecks(attempt);
         if (latest.paymentStatus === 'Paid' && !clearedRef.current) {
           clearedRef.current = true;
+          const itemCount = latest.items?.length ?? 0;
+          const analyticsKey = `posthog_order_completed_${merchantOrderId}`;
+          let shouldCaptureAnalytics = true;
+          try {
+            shouldCaptureAnalytics = !sessionStorage.getItem(analyticsKey);
+            if (shouldCaptureAnalytics) sessionStorage.setItem(analyticsKey, 'true');
+          } catch {
+            // Keep payment confirmation working when browser storage is unavailable.
+          }
+          if (shouldCaptureAnalytics) {
+            if (isPostHogEnabled) {
+              posthog.capture('order_completed', {
+                item_count: itemCount,
+              });
+            }
+            posthogLog.info('payment confirmed', { item_count: itemCount });
+          }
           clearCart();
           try {
             const existing = orderService.getOrders();
