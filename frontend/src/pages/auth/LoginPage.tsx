@@ -103,7 +103,7 @@ export const LoginPage: React.FC = () => {
   );
 
   const aside = (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-4 lg:gap-5">
       <div className="space-y-1">
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Welcome back</h1>
         <p className="text-xs text-slate-500">Sign in to access your downloads and orders.</p>

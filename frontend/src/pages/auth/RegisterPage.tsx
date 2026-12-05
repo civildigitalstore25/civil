@@ -146,7 +146,7 @@ export const RegisterPage: React.FC = () => {
   };
 
   const aside = (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-4 lg:gap-5">
       <div className="space-y-1">
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Create your free account</h1>
         <p className="text-xs text-slate-500">Keep every purchase in one place, with lifetime downloads.</p>

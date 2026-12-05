@@ -18,7 +18,7 @@ export const GuestCheckoutPrompt: React.FC<GuestCheckoutPromptProps> = ({ onCont
       <button
         type="button"
         onClick={onContinue}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 cursor-pointer"
+        className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 cursor-pointer"
       >
         Continue as Guest <Arrow />
       </button>
