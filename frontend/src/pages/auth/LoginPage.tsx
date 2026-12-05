@@ -6,6 +6,7 @@ import PasswordInput from '../../components/auth/PasswordInput';
 import GoogleButton from '../../components/auth/GoogleButton';
 import AuthDivider from '../../components/auth/AuthDivider';
 import { useAuth } from '../../hooks/useAuth';
+import { useCart } from '../../context/CartContext';
 import { AUTH_ROUTES, AUTH_SUCCESS_MESSAGES } from '../../constants/auth';
 
 export const LoginPage: React.FC = () => {
@@ -20,8 +21,17 @@ export const LoginPage: React.FC = () => {
       : fromLocation?.pathname
       ? `${fromLocation.pathname}${fromLocation.search || ''}`
       : AUTH_ROUTES.home;
-  // Guest checkout is offered only when the user was sent here from checkout.
   const fromCheckout = redirectTarget.startsWith('/checkout');
+  const { cartItems } = useCart();
+
+  // Guest: go straight to guest checkout when there is something to buy, otherwise keep browsing.
+  const continueAsGuest = () => {
+    if (fromCheckout || cartItems.length > 0) {
+      navigate('/checkout?guest=1', { replace: true });
+    } else {
+      navigate(fromLocation ? redirectTarget : '/products', { replace: true });
+    }
+  };
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -179,21 +189,19 @@ export const LoginPage: React.FC = () => {
           </button>
         </form>
 
-        {fromCheckout && (
-          <div className="space-y-2">
+        <div className="space-y-2">
             <AuthDivider text="or" />
             <button
               type="button"
-              onClick={() => navigate('/checkout?guest=1', { replace: true })}
+              onClick={continueAsGuest}
               className="w-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl transition-all duration-200 cursor-pointer"
             >
               Continue as Guest
             </button>
             <p className="text-[11px] text-slate-500 text-center">
-              No account needed. Your download link is emailed to you after payment.
+              No account needed to buy. Your download link is emailed to you after payment.
             </p>
-          </div>
-        )}
+        </div>
 
         {/* Footer Link: Create Account */}
         <div className="text-center pt-2 text-xs text-slate-500 font-medium">
