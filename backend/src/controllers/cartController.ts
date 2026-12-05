@@ -151,7 +151,7 @@ export const syncMyCart = async (req: AuthRequest, res: Response): Promise<void>
     const cart = await Cart.findOneAndUpdate(
       { user: req.user._id },
       { $set: { items } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     ).lean();
 
     res.json({

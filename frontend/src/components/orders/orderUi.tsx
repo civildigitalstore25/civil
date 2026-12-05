@@ -95,8 +95,11 @@ export const CopyButton: React.FC<{ value: string }> = ({ value }) => {
   );
 };
 
-/** Shared download state; uses the existing secure token flow (order + customer email). */
-export const useOrderDownload = () => {
+/**
+ * Shared download state; uses the secure token flow. Signed-in owners are recognised by their session,
+ * guests by the secret order token (pass it, or it is read from this browser's saved guest tokens).
+ */
+export const useOrderDownload = (guestToken?: string) => {
   const { bumpDownloadsCount } = useProducts();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +108,7 @@ export const useOrderDownload = () => {
     setBusyKey(key);
     setError(null);
     try {
-      const result = await downloadService.startDownload(order, item.productId, order.customerEmail);
+      const result = await downloadService.startDownload(order, item.productId, guestToken);
       if (!result.success) {
         setError(result.error || `Could not prepare the download for "${itemName(item)}".`);
         return;

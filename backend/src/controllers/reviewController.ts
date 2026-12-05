@@ -2,6 +2,7 @@ import type { Response } from 'express';
 import mongoose, { type Types } from 'mongoose';
 import Review, { REVIEW_LIMITS, type IReview, type ReviewStatus } from '../models/Review.js';
 import Product from '../models/Product.js';
+import { userOrdersFilter } from '../services/orderAccess.js';
 import Order from '../models/Order.js';
 import User, { type IUser } from '../models/User.js';
 import type { AuthRequest } from '../middlewares/authMiddleware.js';
@@ -117,11 +118,8 @@ const customerName = (user: IUser): string => {
  * the same way "My Orders" matches) that contains this product. Returns the merchant order id or ''.
  */
 const findPurchaseOrderId = async (user: IUser, productId: string): Promise<string> => {
-  const owners: Record<string, string>[] = [{ userId: String(user._id) }];
-  const email = String(user.email || '').trim().toLowerCase();
-  if (email) owners.push({ customerEmail: email });
   const order = await Order.findOne({
-    $or: owners,
+    ...userOrdersFilter(user),
     paymentStatus: 'Paid',
     status: { $ne: 'Cancelled' },
     'items.productId': productId,

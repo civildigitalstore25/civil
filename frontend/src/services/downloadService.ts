@@ -1,6 +1,7 @@
 import { apiRequest } from './apiClient';
 import { API_BASE_URL } from '../constants/auth';
 import type { Order } from '../types/order';
+import { guestOrderTokens } from './guestOrderTokens';
 
 interface DownloadTokenResponse {
   success: boolean;
@@ -19,15 +20,16 @@ export const downloadService = {
   async prepareDownload(
     order: Order | string,
     productId: string,
-    customerEmail?: string
+    guestToken?: string
   ): Promise<{ success: boolean; downloadUrl?: string; fileName?: string; error?: string }> {
     try {
       const orderId = typeof order === 'string' ? order : (order.orderId || order.id);
-      const email = typeof order === 'string' ? customerEmail : (customerEmail || order.customerEmail);
+      // Signed-in owners are recognised by their session. Guests prove access with the secret order token.
+      const token = guestToken || guestOrderTokens.get(orderId);
 
       const { response, data } = await apiRequest<DownloadTokenResponse>('/downloads/generate-token', {
         method: 'POST',
-        body: JSON.stringify({ orderId, productId, customerEmail: email }),
+        body: JSON.stringify({ orderId, productId, ...(token ? { guestToken: token } : {}) }),
       });
 
       if (!response.ok || !data.success || !data.downloadUrl) {
@@ -79,9 +81,9 @@ export const downloadService = {
   async startDownload(
     order: Order | string,
     productId: string,
-    customerEmail?: string
+    guestToken?: string
   ): Promise<{ success: boolean; fileName?: string; error?: string }> {
-    const prep = await this.prepareDownload(order, productId, customerEmail);
+    const prep = await this.prepareDownload(order, productId, guestToken);
     if (!prep.success || !prep.downloadUrl) {
       return { success: false, error: prep.error || 'Failed to initialize download' };
     }

@@ -35,6 +35,10 @@ export interface IOrder extends Document {
   phonepeOrderId?: string;
   confirmationEmailSent?: boolean;
   paidAt?: Date;
+  /** Placed through guest checkout (no signed-in user). Kept even after the order is linked to an account. */
+  isGuest?: boolean;
+  /** SHA-256 hashes of the secret guest access tokens (raw tokens are only sent to the browser / email). */
+  guestAccessTokenHashes?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -84,6 +88,8 @@ const orderSchema = new Schema<IOrder>(
     phonepeOrderId: { type: String, default: '' },
     confirmationEmailSent: { type: Boolean, default: false },
     paidAt: { type: Date },
+    isGuest: { type: Boolean, default: false, index: true },
+    guestAccessTokenHashes: { type: [String], default: undefined, select: false, index: true },
   },
   {
     timestamps: true,

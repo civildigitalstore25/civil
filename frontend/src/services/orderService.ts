@@ -39,6 +39,7 @@ const mapBackendOrder = (raw: any): Order => ({
   couponCode: raw.couponCode || '',
   couponDiscount: Number(raw.couponDiscount) || 0,
   phonepeOrderId: raw.phonepeOrderId || '',
+  isGuest: Boolean(raw.isGuest),
 });
 
 export const orderService = {
@@ -76,6 +77,55 @@ export const orderService = {
       return { order: null, status: response.status, error: data.message || 'Order not found' };
     } catch (err: any) {
       return { order: null, status: 0, error: err?.message || 'Network error' };
+    }
+  },
+
+  /** Guest order page: order id + secret token from the order email (no login). */
+  async fetchGuestOrder(orderId: string, token: string): Promise<{ order: Order | null; error?: string }> {
+    try {
+      const { response, data } = await apiRequest<BackendOrderResponse>(
+        `/orders/guest/${encodeURIComponent(orderId)}?token=${encodeURIComponent(token)}`
+      );
+      if (response.ok && data.success && data.order) return { order: mapBackendOrder(data.order) };
+      return { order: null, error: data.message || 'Order not found' };
+    } catch (err: any) {
+      return { order: null, error: err?.message || 'Network error' };
+    }
+  },
+
+  /** Signed-in user: email a link that adds guest orders placed with their email to the account. */
+  async requestClaimOrders(): Promise<{ success: boolean; message: string }> {
+    try {
+      const { response, data } = await apiRequest<BackendOrderResponse>('/orders/claim/request', { method: 'POST' });
+      return { success: response.ok && Boolean(data.success), message: data.message || 'Request failed' };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error' };
+    }
+  },
+
+  /** Link from the claim email. Returns how many orders were added. */
+  async confirmClaimOrders(token: string): Promise<{ success: boolean; linked?: number; message?: string }> {
+    try {
+      const { response, data } = await apiRequest<BackendOrderResponse & { linked?: number }>('/orders/claim/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      });
+      return { success: response.ok && Boolean(data.success), linked: data.linked, message: data.message };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error' };
+    }
+  },
+
+  /** Admin: email the customer a working view / download link for an order. */
+  async resendOrderAccess(orderId: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const { response, data } = await apiRequest<BackendOrderResponse>(
+        `/orders/${encodeURIComponent(orderId)}/resend-access`,
+        { method: 'POST' }
+      );
+      return { success: response.ok && Boolean(data.success), message: data.message || 'Request failed' };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error' };
     }
   },
 

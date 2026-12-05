@@ -13,6 +13,8 @@ import ChangePasswordPage from './pages/auth/ChangePasswordPage';
 import AccountPage from './pages/account/AccountPage';
 import MyOrdersPage from './pages/account/MyOrdersPage';
 import OrderDetailsPage from './pages/account/OrderDetailsPage';
+import GuestOrderPage from './pages/GuestOrderPage';
+import ClaimOrdersPage from './pages/account/ClaimOrdersPage';
 import SlugResolver from './routes/SlugResolver';
 import ScrollToTop from './components/common/ScrollToTop';
 import MetaPixelTracker from './components/common/MetaPixelTracker';
@@ -75,14 +77,10 @@ function App() {
                   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
                   <Route path="/cart" element={<CartPage />} />
-                  <Route
-                    path="/checkout"
-                    element={
-                      <ProtectedRoute>
-                        <CheckoutPage />
-                      </ProtectedRoute>
-                    }
-                  />
+                  {/* Signed-in users or guests (?guest=1); CheckoutPage sends others to /login */}
+                  <Route path="/checkout" element={<CheckoutPage />} />
+                  <Route path="/order/:orderId" element={<GuestOrderPage />} />
+                  <Route path="/claim-orders" element={<ClaimOrdersPage />} />
                   <Route path="/contact-us" element={<ContactUsPage />} />
                   <Route path="/contact" element={<ContactUsPage />} />
                   <Route path="/payment/result/:merchantOrderId" element={<PaymentResultPage />} />

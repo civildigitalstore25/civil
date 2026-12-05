@@ -20,6 +20,8 @@ export const LoginPage: React.FC = () => {
       : fromLocation?.pathname
       ? `${fromLocation.pathname}${fromLocation.search || ''}`
       : AUTH_ROUTES.home;
+  // Guest checkout is offered only when the user was sent here from checkout.
+  const fromCheckout = redirectTarget.startsWith('/checkout');
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -91,7 +93,11 @@ export const LoginPage: React.FC = () => {
 
         {fromLocation && (
           <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold rounded-xl flex items-center gap-2 animate-fade-in">
-            <span>🔒 Please sign in to complete your checkout and access your downloads.</span>
+            <span>
+              {fromCheckout
+                ? '🔒 Sign in to save this order to your account, or continue as a guest below.'
+                : '🔒 Please sign in to complete your checkout and access your downloads.'}
+            </span>
           </div>
         )}
 
@@ -172,6 +178,22 @@ export const LoginPage: React.FC = () => {
             {isSubmitting ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
+
+        {fromCheckout && (
+          <div className="space-y-2">
+            <AuthDivider text="or" />
+            <button
+              type="button"
+              onClick={() => navigate('/checkout?guest=1', { replace: true })}
+              className="w-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl transition-all duration-200 cursor-pointer"
+            >
+              Continue as Guest
+            </button>
+            <p className="text-[11px] text-slate-500 text-center">
+              No account needed. Your download link is emailed to you after payment.
+            </p>
+          </div>
+        )}
 
         {/* Footer Link: Create Account */}
         <div className="text-center pt-2 text-xs text-slate-500 font-medium">

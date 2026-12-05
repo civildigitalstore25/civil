@@ -40,6 +40,15 @@ export const MyOrdersPage: React.FC = () => {
   const [filter, setFilter] = useState<StatusFilter>('All');
   const [query, setQuery] = useState('');
   const { busyKey, error, setError, download } = useOrderDownload();
+  const [claim, setClaim] = useState<{ busy: boolean; message?: string; ok?: boolean }>({ busy: false });
+
+  // Orders bought with guest checkout under this email are added only after the user confirms
+  // from their inbox (proves they own the email).
+  const requestClaim = async () => {
+    setClaim({ busy: true });
+    const r = await orderService.requestClaimOrders();
+    setClaim({ busy: false, ok: r.success, message: r.message });
+  };
 
   const load = () => {
     setLoading(true);
@@ -109,7 +118,25 @@ export const MyOrdersPage: React.FC = () => {
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">My Orders</h1>
             <p className="text-xs text-slate-500 sm:text-sm">Track your purchases, download files and view invoices.</p>
           </div>
+          <div className="sm:text-right">
+            <button
+              type="button"
+              onClick={() => void requestClaim()}
+              disabled={claim.busy}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-extrabold text-slate-700 hover:border-[#F5A623] disabled:opacity-60"
+              title="Bought something as a guest with this email? Add those orders here."
+            >
+              {claim.busy ? 'Sending...' : 'Add past guest orders'}
+            </button>
+          </div>
         </div>
+
+        {claim.message && (
+          <div className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-xs font-semibold ${claim.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>
+            <span>{claim.message}</span>
+            <button type="button" onClick={() => setClaim({ busy: false })} aria-label="Dismiss"><X className="h-4 w-4" /></button>
+          </div>
+        )}
 
         {successNotice && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs sm:text-sm font-bold text-emerald-800 animate-fade-in shadow-2xs">

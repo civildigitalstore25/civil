@@ -424,7 +424,7 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
       data.discountPercent = oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
     }
 
-    const product = await Product.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+    const product = await Product.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true });
     if (!product) {
       res.status(404).json({ success: false, message: 'Product not found' });
       return;
@@ -499,7 +499,7 @@ export const incrementProductViewCount = async (req: Request, res: Response): Pr
     const product = await Product.findByIdAndUpdate(
       req.params.id,
       { $inc: { viewCount: 1 } },
-      { new: true, select: 'viewCount' },
+      { returnDocument: 'after', select: 'viewCount' },
     );
     if (!product) {
       res.status(404).json({ success: false, message: 'Product not found' });

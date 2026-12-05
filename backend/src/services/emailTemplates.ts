@@ -64,7 +64,11 @@ export interface EmailOrder {
   paymentStatus: string;
   paymentMethod?: string;
   createdAt?: Date | string;
+  /** Where the customer views / downloads the order. Guest orders get a secret no-login link. */
+  orderUrl?: string;
 }
+
+const orderLink = (o: EmailOrder) => o.orderUrl || `${siteUrl()}/account/orders`;
 
 export const orderTable = (order: EmailOrder): string => {
   const rows = order.items
@@ -113,7 +117,7 @@ export const templates = {
     html: renderLayout({
       title: 'Thank you for your order!',
       preheader: `Your order #${o.orderId} is confirmed.`,
-      bodyHtml: `<p>Hi ${escapeHtml(o.customerName)},</p><p>We have received your payment. Your order <strong>#${escapeHtml(o.orderId)}</strong> is confirmed and your downloads are ready in your account.</p>${orderTable(o)}${button(`${siteUrl()}/account/orders`, 'View my orders & downloads')}<p>Need help? Just reply to this email or contact us from our website.</p>`,
+      bodyHtml: `<p>Hi ${escapeHtml(o.customerName)},</p><p>We have received your payment. Your order <strong>#${escapeHtml(o.orderId)}</strong> is confirmed and your downloads are ready.</p>${orderTable(o)}${button(orderLink(o), 'View my order & download files')}${o.orderUrl && !o.orderUrl.endsWith('/account/orders') ? `<p style="font-size:12px;color:#64748b;">This is your private download link - keep this email safe and do not share it. You can download your files any time with it, no login needed.</p>` : ''}<p>Need help? Just reply to this email or contact us from our website.</p>`,
     }),
   }),
 
@@ -133,8 +137,27 @@ export const templates = {
       html: renderLayout({
         title: c.title,
         preheader: c.subject,
-        bodyHtml: `<p>Hi ${escapeHtml(o.customerName)},</p><p>${c.intro.replace('{id}', `<strong>#${escapeHtml(o.orderId)}</strong>`)}</p>${orderTable(o)}${button(`${siteUrl()}/account/orders`, c.cta)}<p>Questions? Just reply to this email or <a href="${escapeHtml(siteUrl())}/contact-us" style="color:${BRAND};">contact us</a>.</p>`,
+        bodyHtml: `<p>Hi ${escapeHtml(o.customerName)},</p><p>${c.intro.replace('{id}', `<strong>#${escapeHtml(o.orderId)}</strong>`)}</p>${orderTable(o)}${button(orderLink(o), c.cta)}<p>Questions? Just reply to this email or <a href="${escapeHtml(siteUrl())}/contact-us" style="color:${BRAND};">contact us</a>.</p>`,
       }),
     };
   },
+
+  /** Admin "resend download link" for an order. */
+  orderAccessLink: (o: EmailOrder) => ({
+    subject: `Your download link - order #${o.orderId}`,
+    html: renderLayout({
+      title: 'Your download link',
+      preheader: `Download the files for order #${o.orderId}`,
+      bodyHtml: `<p>Hi ${escapeHtml(o.customerName)},</p><p>Here is the link to view and download the files for your order <strong>#${escapeHtml(o.orderId)}</strong>.</p>${orderTable(o)}${button(orderLink(o), 'View my order & download files')}<p style="font-size:12px;color:#64748b;">Keep this link private - anyone with it can download your files.</p>`,
+    }),
+  }),
+
+  /** Signed-in user asks to attach their past guest orders (same email) to their account. */
+  claimOrders: (name: string, claimUrl: string) => ({
+    subject: `Add your past orders to your ${config.brevoSenderName} account`,
+    html: renderLayout({
+      title: 'Add your past orders to your account',
+      bodyHtml: `<p>Hi ${escapeHtml(name)},</p><p>Click the button below to add the orders you placed as a guest with this email address to your account. After that they will appear in <strong>My Orders</strong>.</p>${button(claimUrl, 'Add orders to my account')}<p style="font-size:12px;color:#64748b;">The link expires in 24 hours. If you did not ask for this, you can ignore this email.</p>`,
+    }),
+  }),
 };

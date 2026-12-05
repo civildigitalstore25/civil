@@ -106,3 +106,15 @@ export const sendOrderStatusEmail = (o: EmailOrder, kind: StatusEmailKind) =>
     const t = templates.orderStatusChanged(o, kind);
     await sendBrevoEmail({ to: [{ email: o.customerEmail, name: o.customerName }], subject: t.subject, html: t.html });
   });
+
+export const sendOrderAccessLinkEmail = (o: EmailOrder) =>
+  safely(`order access link ${o.orderId}`, async () => {
+    const t = templates.orderAccessLink(o);
+    await sendBrevoEmail({ to: [{ email: o.customerEmail, name: o.customerName }], subject: t.subject, html: t.html });
+  });
+
+/** Throws on failure so the claim endpoint can tell the user. */
+export const sendClaimOrdersEmail = async (to: { email: string; name: string }, claimUrl: string) => {
+  const t = templates.claimOrders(to.name, claimUrl);
+  await sendBrevoEmail({ to: [to], subject: t.subject, html: t.html });
+};

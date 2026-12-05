@@ -7,6 +7,8 @@ import Footer from '../components/layout/Footer';
 import { useCart } from '../context/CartContext';
 import { paymentService, type PaymentStatusOrder } from '../services/paymentService';
 import { orderService } from '../services/orderService';
+import { guestOrderTokens } from '../services/guestOrderTokens';
+import { useAuth } from '../hooks/useAuth';
 import posthog, { isPostHogEnabled } from '../posthog';
 import { posthogLog } from '../posthogLogs';
 
@@ -18,6 +20,15 @@ export const PaymentResultPage: React.FC = () => {
   const { merchantOrderId = '' } = useParams();
   const navigate = useNavigate();
   const { clearCart } = useCart();
+  const { isAuthenticated } = useAuth();
+  // Guests have no My Orders: they go to their private order page (same link as in the email).
+  const guestToken = guestOrderTokens.get(merchantOrderId);
+  const ordersTarget = isAuthenticated
+    ? '/account/orders'
+    : guestToken
+    ? `/order/${encodeURIComponent(merchantOrderId)}?token=${encodeURIComponent(guestToken)}`
+    : null;
+  const ordersLabel = isAuthenticated ? 'My Orders' : 'your order page';
   const [order, setOrder] = useState<PaymentStatusOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checks, setChecks] = useState(0);
@@ -55,14 +66,17 @@ export const PaymentResultPage: React.FC = () => {
             posthogLog.info('payment confirmed', { item_count: itemCount });
           }
           clearCart();
-          try {
-            const existing = orderService.getOrders();
-            const exists = existing.some((o) => o.id === latest.orderId || o.orderId === latest.orderId);
-            if (!exists) {
-              orderService.saveOrders([latest as any, ...existing]);
+          // Keep the local order cache for signed-in users only (shared computers + guests).
+          if (isAuthenticated) {
+            try {
+              const existing = orderService.getOrders();
+              const exists = existing.some((o) => o.id === latest.orderId || o.orderId === latest.orderId);
+              if (!exists) {
+                orderService.saveOrders([latest as any, ...existing]);
+              }
+            } catch {
+              // ignore localStorage error
             }
-          } catch {
-            // ignore localStorage error
           }
         }
         if (latest.paymentStatus === 'Pending' && attempt < MAX_PENDING_CHECKS) {
@@ -87,13 +101,13 @@ export const PaymentResultPage: React.FC = () => {
 
   // Automatic redirect countdown to My Orders once payment is confirmed
   useEffect(() => {
-    if (!paid || !order) return;
+    if (!paid || !order || !ordersTarget) return;
 
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          navigate('/account/orders', {
+          navigate(ordersTarget, {
             replace: true,
             state: {
               paymentSuccess: `Payment successful for Order #${order.orderId}! Your files are ready to download below.`,
@@ -106,10 +120,11 @@ export const PaymentResultPage: React.FC = () => {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [paid, order, navigate]);
+  }, [paid, order, navigate, ordersTarget]);
 
   const handleGoToOrders = () => {
-    navigate('/account/orders', {
+    if (!ordersTarget) return;
+    navigate(ordersTarget, {
       replace: true,
       state: {
         paymentSuccess: order
@@ -162,7 +177,7 @@ export const PaymentResultPage: React.FC = () => {
                   <div key={idx} className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm">
                     <div className="min-w-0">
                       <p className="font-bold text-slate-900 truncate">{item.title}</p>
-                      <p className="text-[11px] font-semibold text-emerald-600">✓ Download ready in My Orders</p>
+                      <p className="text-[11px] font-semibold text-emerald-600">✓ Download ready</p>
                     </div>
                     <span className="font-extrabold text-slate-900 shrink-0">
                       ₹{Number(item.price * item.quantity).toLocaleString('en-IN')}
@@ -172,11 +187,25 @@ export const PaymentResultPage: React.FC = () => {
               </div>
             )}
 
+            {!ordersTarget && (
+              <div className="max-w-md mx-auto p-4 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 font-semibold">
+                We have emailed your private download link{order.customerEmail ? ` to ${order.customerEmail}` : ''}. Open it from
+                your inbox to download your files. Can't find it? Check spam, or contact us on WhatsApp with your order ID.
+              </div>
+            )}
+
             {/* Countdown notice & Direct Navigate button */}
+            {ordersTarget && (
             <div className="space-y-4 pt-2">
+              {!isAuthenticated && (
+                <p className="text-xs text-slate-500">
+                  We have also emailed this download link{order.customerEmail ? ` to ${order.customerEmail}` : ''}. Keep it safe -
+                  it works any time, no login needed.
+                </p>
+              )}
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 bg-emerald-50 border border-emerald-200 py-2 px-4 rounded-full">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                <span>Redirecting to My Orders in <strong className="text-emerald-800">{countdown}s</strong>...</span>
+                <span>Redirecting to {ordersLabel} in <strong className="text-emerald-800">{countdown}s</strong>...</span>
               </div>
 
               <div>
@@ -185,10 +214,11 @@ export const PaymentResultPage: React.FC = () => {
                   onClick={handleGoToOrders}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#F5A623] hover:bg-[#e0951a] text-white font-extrabold text-xs sm:text-sm px-8 py-3.5 rounded-xl shadow-md transition-all cursor-pointer"
                 >
-                  Go to My Orders & Download Files &rarr;
+                  {isAuthenticated ? 'Go to My Orders & Download Files' : 'Open My Order & Download Files'} &rarr;
                 </button>
               </div>
             </div>
+            )}
           </div>
         )}
 
@@ -201,7 +231,7 @@ export const PaymentResultPage: React.FC = () => {
             <p className="text-xs text-slate-500">
               {error || 'Your PhonePe payment was not completed. No order has been placed; your cart is still saved.'}
             </p>
-            <Link to="/checkout" className="inline-block bg-[#F5A623] text-white font-extrabold text-xs px-6 py-3 rounded-xl shadow-md">
+            <Link to={isAuthenticated ? '/checkout' : '/checkout?guest=1'} className="inline-block bg-[#F5A623] text-white font-extrabold text-xs px-6 py-3 rounded-xl shadow-md">
               Try Again
             </Link>
           </>

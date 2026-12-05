@@ -5,6 +5,14 @@ import type { AuthRequest } from '../middlewares/authMiddleware.js';
 import Coupon from '../models/Coupon.js';
 import Order, { type IOrder } from '../models/Order.js';
 import Product from '../models/Product.js';
+import User from '../models/User.js';
+import {
+  createGuestToken,
+  emailOrderFor,
+  guestTokenMatches,
+  isAdminUser,
+  userOwnsOrder,
+} from '../services/orderAccess.js';
 import { isDealActive, isFreeOfferActive } from '../utils/productSchedule.js';
 import {
   PhonePeError,
@@ -65,6 +73,7 @@ const findProduct = async (rawId: string) => {
 
 const presentOrder = (order: IOrder) => {
   const obj: any = order.toObject();
+  delete obj.guestAccessTokenHashes;
   obj.id = obj.orderId;
   obj.items = (obj.items || []).map((item: any) => {
     const hasDownload = Boolean(item.driveLink);
@@ -111,11 +120,12 @@ export const notifyOrderPaid = async (order: IOrder): Promise<void> => {
     const claimed = await Order.findOneAndUpdate(
       { _id: order._id, paymentStatus: 'Paid', confirmationEmailSent: { $ne: true } },
       { $set: { confirmationEmailSent: true } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!claimed) return;
     const data = claimed.toObject() as any;
-    const [customerOk] = await Promise.all([sendOrderConfirmationEmail(data), sendAdminOrderAlertEmail(data)]);
+    const customerData = await emailOrderFor(claimed);
+    const [customerOk] = await Promise.all([sendOrderConfirmationEmail(customerData), sendAdminOrderAlertEmail(data)]);
     if (!customerOk) {
       // Release the claim so the next status check / webhook retries instead of silently giving up.
       await Order.updateOne({ _id: order._id }, { $set: { confirmationEmailSent: false } });
@@ -140,7 +150,7 @@ const markResult = async (
         ...(phonepeOrderId ? { phonepeOrderId } : {}),
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (updated && state === 'COMPLETED' && updated.couponCode) {
     await Coupon.updateOne({ code: updated.couponCode }, { $inc: { usageCount: 1 } });
@@ -150,22 +160,20 @@ const markResult = async (
   }
   // `updated` is only non-null on the Pending -> Failed transition, so this sends at most once.
   if (updated && state === 'FAILED') {
-    void sendOrderStatusEmail(updated.toObject() as any, 'PaymentFailed');
+    void emailOrderFor(updated)
+      .then((data) => sendOrderStatusEmail(data, 'PaymentFailed'))
+      .catch((error) => console.error('[email] payment failed email:', error));
   }
   return updated || (await Order.findById(order._id)) || order;
 };
 
-/** POST /api/payments/phonepe/initiate - creates a Pending order and returns the PhonePe checkout URL. */
+/**
+ * POST /api/payments/phonepe/initiate - creates a Pending order and returns the PhonePe checkout URL.
+ * Works for signed-in users and for guests. A guest order gets a secret access token (returned once,
+ * only its hash is stored) that unlocks the order page and downloads without an account.
+ */
 export const initiatePhonePePayment = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    if (!req.user) {
-      res.status(401).json({
-        success: false,
-        message: 'Please sign in to proceed with checkout and download your products.',
-      });
-      return;
-    }
-
     const customerName = String(req.body?.customerName || '').trim();
     const customerEmail = String(req.body?.customerEmail || '').trim().toLowerCase();
     const customerPhone = String(req.body?.customerPhone || '').trim();
@@ -258,11 +266,24 @@ export const initiatePhonePePayment = async (req: AuthRequest, res: Response): P
 
     const merchantOrderId = createMerchantOrderId();
     const isFree = amountPaise === 0;
+
+    // Guest checkout: if the email already belongs to an account, store the order under that account
+    // so it shows in its My Orders. The guest still gets a secret link to download right away.
+    const isGuest = !req.user;
+    let ownerId = req.user ? req.user._id.toString() : 'guest';
+    const guestToken = isGuest ? createGuestToken() : null;
+    if (isGuest) {
+      const existing = await User.findOne({ email: customerEmail }).select('_id');
+      if (existing) ownerId = existing._id.toString();
+    }
+
     const order = await Order.create({
       orderId: merchantOrderId,
-      userId: req.user._id.toString(),
-      customerName: customerName || req.user.name,
-      customerEmail: req.user.email || customerEmail,
+      userId: ownerId,
+      isGuest,
+      ...(guestToken ? { guestAccessTokenHashes: [guestToken.hash] } : {}),
+      customerName: customerName || req.user?.name || '',
+      customerEmail: req.user?.email || customerEmail,
       customerPhone,
       shippingAddress,
       items: orderItems,
@@ -281,7 +302,13 @@ export const initiatePhonePePayment = async (req: AuthRequest, res: Response): P
     const resultUrl = `${config.frontendUrl.replace(/\/$/, '')}/payment/result/${merchantOrderId}`;
     if (isFree) {
       void notifyOrderPaid(order);
-      res.status(201).json({ success: true, merchantOrderId, freeCheckout: true, redirectUrl: resultUrl });
+      res.status(201).json({
+        success: true,
+        merchantOrderId,
+        freeCheckout: true,
+        redirectUrl: resultUrl,
+        ...(guestToken ? { guestAccessToken: guestToken.raw } : {}),
+      });
       return;
     }
 
@@ -299,6 +326,7 @@ export const initiatePhonePePayment = async (req: AuthRequest, res: Response): P
         merchantOrderId,
         redirectUrl: payment.redirectUrl,
         amount: totalAmount,
+        ...(guestToken ? { guestAccessToken: guestToken.raw } : {}),
       });
     } catch (error) {
       order.paymentStatus = 'Failed';
@@ -345,6 +373,21 @@ export const getPhonePePaymentStatus = async (req: AuthRequest, res: Response): 
 
     order = await syncWithPhonePe(order);
     if (order.paymentStatus === 'Paid' && !order.confirmationEmailSent) void notifyOrderPaid(order);
+
+    // Full details (name, email, items) only for the owner, an admin, or a holder of the guest token.
+    // Anyone else who knows the order id only learns the payment state.
+    const allowed =
+      isAdminUser(req.user) ||
+      userOwnsOrder(req.user, order) ||
+      (await guestTokenMatches(order.orderId, req.query.token));
+    if (!allowed) {
+      res.json({
+        success: true,
+        limited: true,
+        order: { orderId: order.orderId, status: order.status, paymentStatus: order.paymentStatus, items: [] },
+      });
+      return;
+    }
 
     res.json({ success: true, order: presentOrder(order) });
   } catch (error: any) {

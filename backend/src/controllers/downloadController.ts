@@ -5,6 +5,7 @@ import { config } from '../config/index.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import googleDriveService from '../services/googleDriveService.js';
+import { guestTokenMatches, isAdminUser, userOrdersFilter, userOwnsOrder } from '../services/orderAccess.js';
 
 interface DownloadJwtPayload {
   orderId: string;
@@ -15,7 +16,7 @@ interface DownloadJwtPayload {
 
 export const generateDownloadToken = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { orderId, productId, customerEmail } = req.body;
+    const { orderId, productId, guestToken } = req.body;
 
     if (!orderId || !productId) {
       res.status(400).json({ success: false, message: 'orderId and productId are required' });
@@ -42,7 +43,7 @@ export const generateDownloadToken = async (req: AuthRequest, res: Response): Pr
       if (prod?._id) productIds.push(prod._id.toString());
       if (prod?.slug) productIds.push(prod.slug);
       order = await Order.findOne({
-        $or: [{ userId: req.user._id.toString() }, { customerEmail: req.user.email.toLowerCase() }],
+        ...userOrdersFilter(req.user),
         paymentStatus: 'Paid',
         'items.productId': { $in: productIds },
       }).sort({ createdAt: -1 });
@@ -53,19 +54,13 @@ export const generateDownloadToken = async (req: AuthRequest, res: Response): Pr
       return;
     }
 
-    // 3. Verify permission: logged in owner, customer email match, or admin
-    const isAdmin = req.user?.role === 'admin' || req.user?.role === 'superadmin';
-    const isOwner =
-      req.user &&
-      (order.userId === req.user._id.toString() ||
-        order.customerEmail.toLowerCase() === req.user.email.toLowerCase());
-    const isGuestMatch =
-      !req.user &&
-      customerEmail &&
-      customerEmail.trim().toLowerCase() === order.customerEmail.toLowerCase();
+    // 3. Verify permission: admin, signed-in owner, or the secret guest access token of this order.
+    //    The order id + email is NOT enough (both can leak in screenshots / support chats).
+    const isAdmin = isAdminUser(req.user);
+    const isOwner = userOwnsOrder(req.user, order);
+    const hasGuestToken = !isAdmin && !isOwner && (await guestTokenMatches(order.orderId, guestToken));
 
-    // Guest orders require the matching customer email; the order reference alone is not enough.
-    if (!isAdmin && !isOwner && !isGuestMatch) {
+    if (!isAdmin && !isOwner && !hasGuestToken) {
       res.status(403).json({
         success: false,
         message: 'You are not authorized to download files for this order',

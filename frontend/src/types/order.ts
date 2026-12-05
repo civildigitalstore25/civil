@@ -32,4 +32,6 @@ export interface Order {
   couponCode?: string;
   couponDiscount?: number;
   phonepeOrderId?: string;
+  /** Placed through guest checkout (no account at the time). */
+  isGuest?: boolean;
 }

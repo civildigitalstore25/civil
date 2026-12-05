@@ -19,6 +19,8 @@ export const CheckoutPage: React.FC = () => {
   const location = useLocation();
   const { cartItems, summary, appliedCoupon, applyCoupon, removeCoupon, removeItem } = useCart();
   const { currentUser, isAuthenticated, logout } = useAuth();
+  // Guest checkout: chosen on the login page ("Continue as Guest").
+  const guestRequested = new URLSearchParams(location.search).get('guest') === '1';
 
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
   const [customerEmail, setCustomerEmail] = useState(currentUser?.email || '');
@@ -62,8 +64,9 @@ export const CheckoutPage: React.FC = () => {
     return null;
   }
 
-  if (!isAuthenticated || !sessionValid) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+  const isGuest = !isAuthenticated || !sessionValid;
+  if (isGuest && !guestRequested) {
+    return <Navigate to="/login" state={{ from: { pathname: '/checkout', search: '' } }} replace />;
   }
 
   if (cartItems.length === 0) {
@@ -152,7 +155,7 @@ export const CheckoutPage: React.FC = () => {
       });
       console.error('PhonePe payment initiation error:', err);
       const message = err instanceof Error ? err.message : 'Unable to start PhonePe payment. Please try again.';
-      if (/authorization token|sign in|session/i.test(message)) {
+      if (!isGuest && /authorization token|sign in|session/i.test(message)) {
         await logout();
         navigate('/login', { state: { from: location }, replace: true });
         return;
@@ -190,7 +193,21 @@ export const CheckoutPage: React.FC = () => {
             
             {/* Form Left Side */}
             <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xs space-y-6">
-              {currentUser && (
+              {isGuest && (
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                  <span className="text-slate-600">
+                    Checking out as a <strong className="text-slate-900">guest</strong>. Your download link will be emailed to you.
+                  </span>
+                  <Link
+                    to="/login"
+                    state={{ from: { pathname: '/checkout', search: '' } }}
+                    className="text-[11px] font-bold text-amber-700 hover:text-amber-800 self-start sm:self-auto"
+                  >
+                    Sign in instead
+                  </Link>
+                </div>
+              )}
+              {!isGuest && currentUser && (
                 <div className="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />

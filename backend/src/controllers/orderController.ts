@@ -2,7 +2,25 @@ import type { Response } from 'express';
 import { type AuthRequest } from '../middlewares/authMiddleware.js';
 import Order, { type OrderStatus } from '../models/Order.js';
 import Product from '../models/Product.js';
-import { sendOrderStatusEmail, statusEmailKind } from '../services/emailService.js';
+import jwt from 'jsonwebtoken';
+import { config } from '../config/index.js';
+import User from '../models/User.js';
+import {
+  sendClaimOrdersEmail,
+  sendOrderAccessLinkEmail,
+  sendOrderStatusEmail,
+  statusEmailKind,
+} from '../services/emailService.js';
+import {
+  emailOrderFor,
+  guestTokenMatches,
+  isAdminUser,
+  userOrdersFilter,
+  userOwnsOrder,
+} from '../services/orderAccess.js';
+
+const CLAIM_PURPOSE = 'claim-orders';
+const ORDER_ID_PATTERN = /^[A-Za-z0-9_-]{3,63}$/;
 
 const sanitizeOrderItem = (item: any, isAdmin: boolean) => {
   const obj = typeof item.toObject === 'function' ? item.toObject() : { ...item };
@@ -16,6 +34,7 @@ const sanitizeOrderItem = (item: any, isAdmin: boolean) => {
 const sanitizeOrder = (order: any, isAdmin = false) => {
   if (!order) return null;
   const obj = typeof order.toObject === 'function' ? order.toObject() : { ...order };
+  delete obj.guestAccessTokenHashes;
   obj.items = (obj.items || []).map((item: any) => sanitizeOrderItem(item, isAdmin));
   return obj;
 };
@@ -139,12 +158,7 @@ export const getMyOrders = async (req: AuthRequest, res: Response): Promise<void
       return;
     }
 
-    const orders = await Order.find({
-      $or: [
-        { userId: user._id.toString() },
-        { customerEmail: user.email.toLowerCase() },
-      ],
-    }).sort({ createdAt: -1 });
+    const orders = await Order.find(userOrdersFilter(user)).sort({ createdAt: -1 });
 
     res.json({
       success: true,
@@ -179,11 +193,8 @@ export const getOrderById = async (req: AuthRequest, res: Response): Promise<voi
       return;
     }
 
-    const isAdmin = req.user?.role === 'admin' || req.user?.role === 'superadmin';
-    const isOwner =
-      req.user &&
-      (order.userId === req.user._id.toString() ||
-        order.customerEmail.toLowerCase() === req.user.email.toLowerCase());
+    const isAdmin = isAdminUser(req.user);
+    const isOwner = userOwnsOrder(req.user, order);
 
     if (!isAdmin && !isOwner) {
       res.status(403).json({ success: false, message: 'Access denied to this order' });
@@ -257,7 +268,7 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
     const order = await Order.findOneAndUpdate(
       filter,
       { status },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!order) {
@@ -268,7 +279,9 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
     // Notify the customer only when the status really changed. Email errors are logged, never fatal.
     const kind = previous ? statusEmailKind(previous.status, order.status) : null;
     if (kind) {
-      void sendOrderStatusEmail(order.toObject() as any, kind);
+      void emailOrderFor(order)
+        .then((data) => sendOrderStatusEmail(data, kind))
+        .catch((error) => console.error('[email] status email failed:', error));
     }
 
     res.json({
@@ -318,5 +331,111 @@ export const getRecentPurchases = async (req: AuthRequest, res: Response): Promi
     res.json({ success: true, purchases });
   } catch (error: any) {
     res.status(500).json({ success: false, message: 'Failed to load recent purchases', error: error.message });
+  }
+};
+
+
+/** GET /api/orders/guest/:orderId?token=... - a guest views their order with the secret link (no login). */
+export const getGuestOrder = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const orderId = String(req.params.orderId || '').trim();
+    if (!ORDER_ID_PATTERN.test(orderId) || !(await guestTokenMatches(orderId, req.query.token))) {
+      res.status(404).json({ success: false, message: 'This order link is invalid. Please use the link from your order email.' });
+      return;
+    }
+    const order = await Order.findOne({ orderId });
+    if (!order) {
+      res.status(404).json({ success: false, message: 'Order not found' });
+      return;
+    }
+    res.json({ success: true, order: sanitizeOrder(order, false) });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: 'Failed to fetch order', error: error.message });
+  }
+};
+
+/**
+ * POST /api/orders/claim/request - signed-in user asks to add guest orders placed with their email.
+ * We email a signed link to that address, so only the real owner of the inbox can claim them.
+ */
+export const requestClaimOrders = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const user = req.user;
+    if (!user) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+    const email = user.email.toLowerCase();
+    const generic = `If there are guest orders placed with ${email}, we have emailed you a link to add them to your account.`;
+    const pending = await Order.countDocuments({ customerEmail: email, isGuest: true, userId: { $ne: user._id.toString() } });
+    if (pending === 0) {
+      res.json({ success: true, message: generic });
+      return;
+    }
+    const token = jwt.sign({ purpose: CLAIM_PURPOSE, uid: user._id.toString(), email }, config.jwtSecret, {
+      expiresIn: '24h',
+    });
+    const claimUrl = `${config.frontendUrl.replace(/\/$/, '')}/claim-orders?token=${encodeURIComponent(token)}`;
+    await sendClaimOrdersEmail({ email, name: user.name }, claimUrl);
+    res.json({ success: true, message: generic });
+  } catch (error: any) {
+    console.error('Claim orders request failed:', error);
+    res.status(500).json({ success: false, message: 'Could not send the email right now. Please try again later.' });
+  }
+};
+
+/** POST /api/orders/claim/confirm { token } - link from the claim email; attaches the guest orders. */
+export const confirmClaimOrders = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    let payload: { purpose?: string; uid?: string; email?: string };
+    try {
+      payload = jwt.verify(String(req.body?.token || ''), config.jwtSecret) as typeof payload;
+    } catch {
+      res.status(400).json({ success: false, message: 'This link has expired or is invalid. Please request a new one from My Orders.' });
+      return;
+    }
+    if (payload.purpose !== CLAIM_PURPOSE || !payload.uid || !payload.email) {
+      res.status(400).json({ success: false, message: 'This link is invalid.' });
+      return;
+    }
+    const user = await User.findById(payload.uid).select('_id email');
+    if (!user || user.email.toLowerCase() !== payload.email) {
+      res.status(400).json({ success: false, message: 'This link is no longer valid for your account.' });
+      return;
+    }
+    const result = await Order.updateMany(
+      { customerEmail: payload.email, isGuest: true, userId: { $ne: user._id.toString() } },
+      { $set: { userId: user._id.toString() } }
+    );
+    res.json({ success: true, linked: result.modifiedCount });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: 'Failed to link orders', error: error.message });
+  }
+};
+
+/** POST /api/orders/:id/resend-access - admin re-sends the customer a working view / download link. */
+export const resendOrderAccess = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const idOrOrderId = String(req.params.id || '').trim();
+    const isMongoId = /^[0-9a-fA-F]{24}$/.test(idOrOrderId);
+    const order = await Order.findOne(
+      isMongoId ? { $or: [{ orderId: idOrOrderId }, { _id: idOrOrderId }] } : { orderId: idOrOrderId }
+    );
+    if (!order) {
+      res.status(404).json({ success: false, message: 'Order not found' });
+      return;
+    }
+    if (order.paymentStatus !== 'Paid' || order.status === 'Cancelled') {
+      res.status(400).json({ success: false, message: 'Only paid, active orders have downloads to send.' });
+      return;
+    }
+    const sent = await sendOrderAccessLinkEmail(await emailOrderFor(order));
+    if (!sent) {
+      res.status(502).json({ success: false, message: 'The email could not be sent. Check the email (Brevo) settings.' });
+      return;
+    }
+    res.json({ success: true, message: `Download link sent to ${order.customerEmail}` });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: 'Failed to resend link', error: error.message });
   }
 };

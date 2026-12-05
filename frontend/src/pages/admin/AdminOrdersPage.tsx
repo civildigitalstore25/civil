@@ -62,6 +62,16 @@ export const AdminOrdersPage: React.FC = () => {
     }
   };
 
+  // Emails the customer a working view / download link (guest orders get a fresh secret link).
+  const [resendingId, setResendingId] = useState<string | null>(null);
+  const handleResendAccess = async (order: Order) => {
+    if (!window.confirm(`Email the download link for order ${order.id} to ${order.customerEmail}?`)) return;
+    setResendingId(order.id);
+    const res = await orderService.resendOrderAccess(order.id);
+    setResendingId(null);
+    setFeedbackMessage({ type: res.success ? 'success' : 'info', text: res.message });
+  };
+
   // KPI / Summary card statistics
   const stats = useMemo(() => {
     const totalCount = orders.length;
@@ -407,7 +417,14 @@ export const AdminOrdersPage: React.FC = () => {
 
                     {/* Customer Details */}
                     <td className="py-4 px-4 align-top">
-                      <div className="font-bold text-slate-900">{order.customerName}</div>
+                      <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                        {order.customerName}
+                        {order.isGuest && (
+                          <span className="text-[9px] font-extrabold uppercase tracking-wide text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+                            Guest
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] text-slate-500 font-medium">{order.customerEmail}</div>
                       {order.customerPhone && (
                         <div className="mt-1 flex items-center gap-2">
@@ -474,6 +491,16 @@ export const AdminOrdersPage: React.FC = () => {
                             <option value="Cancelled">Cancelled</option>
                           </select>
                         </div>
+                        {order.paymentStatus === 'Paid' && order.status !== 'Cancelled' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleResendAccess(order)}
+                            disabled={resendingId === order.id}
+                            className="block text-[11px] font-bold text-[#D97706] hover:underline disabled:opacity-60 cursor-pointer"
+                          >
+                            {resendingId === order.id ? 'Sending...' : 'Resend download link'}
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
