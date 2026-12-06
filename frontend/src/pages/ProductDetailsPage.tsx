@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Pencil, ExternalLink, CheckCircle2, X } from 'lucide-react';
+import { ProductFormModal } from '../components/admin/ProductFormModal';
+import { useAuth } from '../hooks/useAuth';
 import AnnouncementBar from '../components/layout/AnnouncementBar';
 import Header from '../components/layout/Header';
 import Navbar from '../components/layout/Navbar';
@@ -26,7 +29,14 @@ interface ProductDetailsPageProps {
 export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product: propProduct }) => {
   const { slug, id } = useParams<{ slug?: string; id?: string }>();
   const navigate = useNavigate();
-  const { products, getProductBySlug } = useProducts();
+  const { products, getProductBySlug, updateProduct } = useProducts();
+  const { currentUser, isAdmin } = useAuth();
+  // Same rule as the admin sidebar: superadmin, or an admin with the "products" permission.
+  // The backend checks the role again on save.
+  const canEditProduct =
+    isAdmin && (currentUser?.role === 'superadmin' || Boolean(currentUser?.permissions?.includes('products')));
+  const [editing, setEditing] = useState(false);
+  const [editNotice, setEditNotice] = useState<string | null>(null);
   const searchSlug = slug || id || '';
 
   const product = propProduct || (searchSlug ? getProductBySlug(searchSlug) : undefined);
@@ -89,6 +99,59 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
         <Header />
         <Navbar />
       </header>
+
+      {/* Admin-only quick edit bar */}
+      {canEditProduct && (
+        <div className="bg-slate-900 text-white">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-slate-300">
+              Admin view &middot; <span className="text-white">{product.status || 'active'}</span>
+              {editNotice && (
+                <span className="ml-3 inline-flex items-center gap-1 text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> {editNotice}
+                  <button type="button" onClick={() => setEditNotice(null)} aria-label="Dismiss" className="ml-1 text-slate-400 hover:text-white">
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+            </span>
+            <div className="flex items-center gap-2">
+              <Link
+                to={`/admin/products/${encodeURIComponent(product._id || product.id)}/edit`}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1.5 font-bold text-slate-200 hover:bg-slate-800"
+              >
+                <ExternalLink className="h-3.5 w-3.5" /> Open in admin
+              </Link>
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F5A623] px-3 py-1.5 font-extrabold text-white hover:bg-[#e0951a] cursor-pointer"
+              >
+                <Pencil className="h-3.5 w-3.5" /> Edit product
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {canEditProduct && editing && (
+        <ProductFormModal
+          isOpen
+          product={product}
+          onClose={() => setEditing(false)}
+          onSubmit={async (data, isDraft = false) => {
+            const res = await updateProduct(product._id || product.id, data, isDraft);
+            if (res.success) {
+              setEditing(false);
+              setEditNotice(isDraft ? 'Saved as draft (hidden from the store)' : 'Product updated');
+              // The URL follows the slug, so move to the new address if it changed.
+              const newSlug = res.product?.slug;
+              if (newSlug && newSlug !== product.slug) navigate(`/${newSlug}/`, { replace: true });
+            }
+            return res;
+          }}
+        />
+      )}
 
       {/* Breadcrumb */}
       <Breadcrumb
