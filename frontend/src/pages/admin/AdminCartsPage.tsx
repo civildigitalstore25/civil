@@ -14,6 +14,7 @@ import { cartService } from '../../services/cartService';
 import type { AdminCartRecord } from '../../types/cart';
 import { downloadExcel, downloadJson, exportDateStamp } from '../../utils/adminExport';
 import { normalizePhoneForWhatsApp } from '../../utils/whatsapp';
+import { isDateRangeActive, isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
 
 type CartFilterMode = 'all' | 'multi' | 'high-value' | 'recent-24h';
 
@@ -44,6 +45,7 @@ export const AdminCartsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<CartFilterMode>('all');
+  const [dateRange, setDateRange] = useState<DateRangeValue>('all');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   const loadCarts = useCallback(async () => {
@@ -76,6 +78,7 @@ export const AdminCartsPage: React.FC = () => {
     const oneDayMs = 24 * 60 * 60 * 1000;
 
     return carts.filter((cart) => {
+      if (!isWithinDateRange(cart.updatedAt, dateRange)) return false;
       if (filterMode === 'multi' && cart.totalItems < 2) return false;
       if (filterMode === 'high-value' && cart.totalAmount < 1000) return false;
       if (filterMode === 'recent-24h') {
@@ -101,7 +104,7 @@ export const AdminCartsPage: React.FC = () => {
           item.license.toLowerCase().includes(q)
       );
     });
-  }, [carts, searchQuery, filterMode]);
+  }, [carts, searchQuery, filterMode, dateRange]);
 
   const exportRows = useMemo(
     () =>
@@ -134,6 +137,8 @@ export const AdminCartsPage: React.FC = () => {
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search by user, email, phone, product..."
+        dateRange={dateRange}
+        onDateRangeChange={setDateRange}
         filters={[
           {
             id: 'cart-filter-mode',
@@ -149,10 +154,11 @@ export const AdminCartsPage: React.FC = () => {
           },
         ]}
         onClear={
-          searchQuery || filterMode !== 'all'
+          searchQuery || filterMode !== 'all' || isDateRangeActive(dateRange)
             ? () => {
                 setSearchQuery('');
                 setFilterMode('all');
+                setDateRange('all');
               }
             : undefined
         }

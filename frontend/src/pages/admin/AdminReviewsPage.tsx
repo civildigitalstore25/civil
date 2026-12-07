@@ -27,6 +27,7 @@ import { useProducts } from '../../context/ProductContext';
 import { useAuth } from '../../hooks/useAuth';
 import { notifyReviewsChanged, reviewApi } from '../../services/reviewApi';
 import { formatReviewDate } from '../../utils/reviewFormat';
+import { getDateRangeBounds, isDateRangeActive, type DateRangeValue } from '../../utils/dateRange';
 import type { AdminReview, AdminReviewCounts, ReviewInput, ReviewStatus } from '../../types/review';
 
 type StatusTab = ReviewStatus | 'all';
@@ -63,6 +64,7 @@ export const AdminReviewsPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [productFilter, setProductFilter] = useState('all');
   const [ratingFilter, setRatingFilter] = useState('all');
+  const [dateRange, setDateRange] = useState<DateRangeValue>('all');
   const [source, setSource] = useState<'customer' | 'admin'>('customer');
   const [sourceCounts, setSourceCounts] = useState({ customer: 0, admin: 0, customerPending: 0 });
   const [page, setPage] = useState(1);
@@ -93,6 +95,7 @@ export const AdminReviewsPage: React.FC = () => {
     const requestId = ++requestRef.current;
     setLoading(true);
     setError('');
+    const bounds = getDateRangeBounds(dateRange);
     const result = await reviewApi.admin.list({
       page,
       limit: PAGE_SIZE,
@@ -102,6 +105,8 @@ export const AdminReviewsPage: React.FC = () => {
       product: productFilter === 'all' ? '' : productFilter,
       rating: ratingFilter,
       source,
+      from: bounds.from?.toISOString(),
+      to: bounds.to?.toISOString(),
     });
     if (requestId !== requestRef.current) return;
     setLoading(false);
@@ -116,7 +121,7 @@ export const AdminReviewsPage: React.FC = () => {
     setPages(result.pagination.pages);
     setTotal(result.pagination.total);
     if (page > result.pagination.pages) setPage(result.pagination.pages);
-  }, [page, status, search, productFilter, ratingFilter, source, logout]);
+  }, [page, status, search, productFilter, ratingFilter, dateRange, source, logout]);
 
   useEffect(() => {
     void load();
@@ -197,7 +202,7 @@ export const AdminReviewsPage: React.FC = () => {
     [products],
   );
 
-  const filtersActive = Boolean(searchInput || productFilter !== 'all' || ratingFilter !== 'all');
+  const filtersActive = Boolean(searchInput || productFilter !== 'all' || ratingFilter !== 'all' || isDateRangeActive(dateRange));
 
   const actionButtons = (review: AdminReview, compact = false) => {
     const busy = busyId === review.id;
@@ -280,6 +285,11 @@ export const AdminReviewsPage: React.FC = () => {
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search by reviewer, email, product or review text"
+        dateRange={dateRange}
+        onDateRangeChange={(value) => {
+          setDateRange(value);
+          setPage(1);
+        }}
         filters={[
           { id: 'product', ariaLabel: 'Filter by product', value: productFilter, onChange: (v) => { setProductFilter(v); setPage(1); }, options: productOptions },
           {
@@ -297,6 +307,7 @@ export const AdminReviewsPage: React.FC = () => {
                 setSearch('');
                 setProductFilter('all');
                 setRatingFilter('all');
+                setDateRange('all');
                 setPage(1);
               },
             }

@@ -15,11 +15,13 @@ import AdminWhatsAppButton from '../../components/admin/AdminWhatsAppButton';
 import { orderService } from '../../services/orderService';
 import type { Order, OrderStatus } from '../../types/order';
 import { downloadExcel, downloadJson, exportDateStamp } from '../../utils/adminExport';
+import { isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
 
 export const AdminOrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>(() => orderService.getOrders());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('All');
+  const [dateRange, setDateRange] = useState<DateRangeValue>('all');
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -72,8 +74,15 @@ export const AdminOrdersPage: React.FC = () => {
     setFeedbackMessage({ type: res.success ? 'success' : 'info', text: res.message });
   };
 
+  // Orders placed in the selected period (Today / This week / This month / This year)
+  const ordersInRange = useMemo(
+    () => orders.filter((o) => isWithinDateRange(o.createdAt, dateRange)),
+    [orders, dateRange]
+  );
+
   // KPI / Summary card statistics
   const stats = useMemo(() => {
+    const orders = ordersInRange;
     const totalCount = orders.length;
     const totalAmount = orders.reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
 
@@ -95,11 +104,11 @@ export const AdminOrdersPage: React.FC = () => {
       pending: { count: pendingCount, amount: pendingAmount },
       cancelled: { count: cancelledCount, amount: cancelledAmount },
     };
-  }, [orders]);
+  }, [ordersInRange]);
 
   // Filtered orders based on search and status
   const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
+    return ordersInRange.filter((o) => {
       const q = searchQuery.toLowerCase().trim();
       const matchesQuery =
         !q ||
@@ -113,12 +122,12 @@ export const AdminOrdersPage: React.FC = () => {
 
       return matchesQuery && matchesStatus;
     });
-  }, [orders, searchQuery, selectedStatus]);
+  }, [ordersInRange, searchQuery, selectedStatus]);
 
   // Reset pagination to page 1 whenever search query or status filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedStatus, itemsPerPage]);
+  }, [searchQuery, selectedStatus, dateRange, itemsPerPage]);
 
   // Pagination calculations
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / itemsPerPage));
@@ -357,6 +366,8 @@ export const AdminOrdersPage: React.FC = () => {
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search order ID, customer name, email, or phone"
+        dateRange={dateRange}
+        onDateRangeChange={setDateRange}
         filters={[
           {
             id: 'status',
@@ -375,6 +386,7 @@ export const AdminOrdersPage: React.FC = () => {
         onClear={() => {
           setSearchQuery('');
           setSelectedStatus('All');
+          setDateRange('all');
         }}
         onImportExcel={() => setIsImportModalOpen(true)}
         onExportExcel={() => downloadExcel(orderExportRows, 'Orders', `orders_${exportDateStamp()}`)}

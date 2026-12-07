@@ -4,6 +4,7 @@ import AdminPageToolbar, { adminButtonClass } from '../../components/admin/Admin
 import { brandApi, type BrandRecord } from '../../services/brandApi';
 import { downloadExcel, downloadJson, exportDateStamp } from '../../utils/adminExport';
 import { slugify } from '../../utils/slugify';
+import { isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
 
 export const AdminBrandsPage: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const [brands, setBrands] = useState<BrandRecord[]>([]);
@@ -16,6 +17,7 @@ export const AdminBrandsPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
+  const [dateRange, setDateRange] = useState<DateRangeValue>('all');
 
   const load = async () => {
     try {
@@ -72,9 +74,9 @@ export const AdminBrandsPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
         categoryFilter === 'All' ||
         (categoryFilter === 'With categories' && brand.categories.length > 0) ||
         (categoryFilter === 'Without categories' && brand.categories.length === 0);
-      return matchesQuery && matchesFilter;
+      return matchesQuery && matchesFilter && isWithinDateRange(brand.createdAt, dateRange);
     });
-  }, [brands, search, categoryFilter]);
+  }, [brands, search, categoryFilter, dateRange]);
 
   const brandExportRows = visibleBrands.flatMap((brand) =>
     brand.categories.length
@@ -97,6 +99,8 @@ export const AdminBrandsPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search brand or category"
+        dateRange={dateRange}
+        onDateRangeChange={setDateRange}
         filters={[
           {
             id: 'categories',
@@ -113,6 +117,7 @@ export const AdminBrandsPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
         onClear={() => {
           setSearch('');
           setCategoryFilter('All');
+          setDateRange('all');
         }}
         onExportExcel={() => downloadExcel(brandExportRows, 'Brands', `brands_${exportDateStamp()}`)}
         onExportJson={() => downloadJson(brandExportRows, `brands_${exportDateStamp()}`)}

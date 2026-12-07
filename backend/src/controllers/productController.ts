@@ -463,6 +463,45 @@ export const bulkDeleteProducts = async (req: Request, res: Response): Promise<v
   }
 };
 
+/**
+ * PATCH /api/products/bulk-status - set several products active or inactive at once.
+ * Drafts are left alone: publishing a draft goes through the edit page, where required fields are checked.
+ */
+export const bulkUpdateProductStatus = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { ids, status } = req.body as { ids?: unknown; status?: unknown };
+    if (!Array.isArray(ids) || ids.length === 0) {
+      res.status(400).json({ success: false, message: 'No product IDs provided' });
+      return;
+    }
+    if (status !== 'active' && status !== 'inactive') {
+      res.status(400).json({ success: false, message: 'Status must be "active" or "inactive"' });
+      return;
+    }
+
+    const validIds = ids.filter((id): id is string => typeof id === 'string' && /^[a-f\d]{24}$/i.test(id));
+    if (validIds.length === 0) {
+      res.status(400).json({ success: false, message: 'No valid product IDs provided' });
+      return;
+    }
+
+    const result = await Product.updateMany(
+      { _id: { $in: validIds }, status: { $ne: 'draft' } },
+      { $set: { status } },
+    );
+    const products = await Product.find({ _id: { $in: validIds } });
+
+    res.json({
+      success: true,
+      updated: result.modifiedCount,
+      products,
+      message: `${result.modifiedCount} product(s) set to ${status}`,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to update product status', error });
+  }
+};
+
 export const toggleBestSeller = async (req: Request, res: Response): Promise<void> => {
   try {
     const product = await Product.findById(req.params.id);

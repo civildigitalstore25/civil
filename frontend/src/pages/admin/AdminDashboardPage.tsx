@@ -1,19 +1,33 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FolderTree, Package, Plus, ShoppingBag, Sparkles, Star, Users } from 'lucide-react';
+import { FileCode, FileSpreadsheet, FolderTree, Package, Plus, ShoppingBag, Sparkles, Star, Users } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
-import { adminButtonClass } from '../../components/admin/AdminPageToolbar';
+import { AdminDateRangeFilter, adminButtonClass } from '../../components/admin/AdminPageToolbar';
 import { useProducts } from '../../context/ProductContext';
 import { useCategories } from '../../context/CategoryContext';
 import { useAuth } from '../../hooks/useAuth';
 import { orderService } from '../../services/orderService';
 import { downloadExcelSheets, downloadJson, exportDateStamp } from '../../utils/adminExport';
+import { dateRangeLabel, isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
 
 export const AdminDashboardPage: React.FC = () => {
-  const { products } = useProducts();
+  const { products: allProducts } = useProducts();
   const { categories } = useCategories();
-  const { users } = useAuth();
-  const orders = orderService.getOrders();
+  const { users: allUsers } = useAuth();
+  const allOrders = orderService.getOrders();
+  const [dateRange, setDateRange] = useState<DateRangeValue>('all');
+
+  // Everything below (cards, recent lists, export) follows the selected period.
+  const products = useMemo(
+    () => allProducts.filter((p) => isWithinDateRange(p.createdAt, dateRange)),
+    [allProducts, dateRange]
+  );
+  const users = useMemo(
+    () => allUsers.filter((u) => isWithinDateRange(u.createdAt, dateRange)),
+    [allUsers, dateRange]
+  );
+  const orders = allOrders.filter((o) => isWithinDateRange(o.createdAt, dateRange));
+  const periodLabel = dateRangeLabel(dateRange);
 
   const totalProducts = products.length;
   const bestSellerCount = products.filter((p) => (p.isBestSeller || p.badge === 'Bestseller') && p.status !== 'inactive').length;
@@ -39,6 +53,7 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   const summaryRows = [
+    { Metric: 'Period', Value: periodLabel },
     { Metric: 'Products', Value: totalProducts },
     { Metric: 'Best sellers', Value: bestSellerCount },
     { Metric: 'New arrivals', Value: newArrivalCount },
@@ -78,31 +93,41 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <AdminLayout title="Admin Overview">
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Store overview</h2>
-          <p className="mt-1 text-xs text-slate-500">Catalogue, orders, and accounts at a glance.</p>
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        {/* Title + actions */}
+        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Store overview</h2>
+            <p className="mt-1 text-xs text-slate-500">Catalogue, orders, and accounts at a glance.</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
+            <button type="button" onClick={() => exportDashboard('excel')} className={adminButtonClass.excel}>
+              <FileSpreadsheet className="h-4 w-4" />
+              Export Excel
+            </button>
+            <button type="button" onClick={() => exportDashboard('json')} className={adminButtonClass.json}>
+              <FileCode className="h-4 w-4" />
+              Export JSON
+            </button>
+            <Link to="/admin/products/add" className={adminButtonClass.primary}>
+              <Plus className="h-4 w-4" />
+              Add product
+            </Link>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-          <button type="button" onClick={() => exportDashboard('excel')} className={adminButtonClass.excel}>
-            Export Excel
-          </button>
-          <button type="button" onClick={() => exportDashboard('json')} className={adminButtonClass.json}>
-            Export JSON
-          </button>
-          <Link to="/admin/products" className={adminButtonClass.secondary}>Products</Link>
-          <Link to="/admin/catalog" className={adminButtonClass.secondary}>Brands</Link>
-          <Link to="/admin/orders" className={adminButtonClass.secondary}>Orders</Link>
-          <Link to="/admin/products/add" className={adminButtonClass.primary}>
-            <Plus className="h-4 w-4" />
-            Add product
-          </Link>
+        {/* Period filter */}
+        <div className="flex flex-col gap-3 rounded-b-2xl border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <AdminDateRangeFilter value={dateRange} onChange={setDateRange} />
+          <p className="shrink-0 text-xs font-semibold text-slate-500">
+            Showing <span className="font-extrabold text-slate-900">{periodLabel}</span>
+          </p>
         </div>
-      </div>
+      </section>
 
       {/* Summary Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
         {/* Total Products */}
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between">
           <div>

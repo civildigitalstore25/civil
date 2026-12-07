@@ -15,6 +15,7 @@ import ConfirmModal from '../../components/admin/ConfirmModal';
 import { ProductDetailsModal } from '../../components/admin/ProductDetailsModal';
 import { useProducts } from '../../context/ProductContext';
 import type { Product } from '../../types/product';
+import { isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
 
 export const AdminDraftProductsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -25,6 +26,7 @@ export const AdminDraftProductsPage: React.FC = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedBrand, setSelectedBrand] = useState('All brands');
   const [selectedCategory, setSelectedCategory] = useState('All categories');
+  const [dateRange, setDateRange] = useState<DateRangeValue>('all');
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -50,6 +52,7 @@ export const AdminDraftProductsPage: React.FC = () => {
   const draftProducts = useMemo(() => {
     return products.filter((p) => {
       if (p.status !== 'draft') return false;
+      if (!isWithinDateRange(p.createdAt, dateRange)) return false;
 
       const q = debouncedSearch.toLowerCase().trim();
       const matches =
@@ -69,7 +72,7 @@ export const AdminDraftProductsPage: React.FC = () => {
 
       return matches && matchesBrand && matchesCategory;
     });
-  }, [products, debouncedSearch, selectedBrand, selectedCategory]);
+  }, [products, debouncedSearch, selectedBrand, selectedCategory, dateRange]);
 
   const totalPages = Math.ceil(draftProducts.length / itemsPerPage) || 1;
   const paginatedDrafts = useMemo(() => {
@@ -99,6 +102,7 @@ export const AdminDraftProductsPage: React.FC = () => {
     setDebouncedSearch('');
     setSelectedBrand('All brands');
     setSelectedCategory('All categories');
+    setDateRange('all');
     setCurrentPage(1);
   };
 
@@ -130,6 +134,11 @@ export const AdminDraftProductsPage: React.FC = () => {
           searchValue={searchInput}
           onSearchChange={setSearchInput}
           searchPlaceholder="Search drafts"
+          dateRange={dateRange}
+          onDateRangeChange={(value) => {
+            setDateRange(value);
+            setCurrentPage(1);
+          }}
           filters={[
             {
               id: 'brand',

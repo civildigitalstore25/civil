@@ -163,6 +163,8 @@ export const reviewApi = {
       search?: string;
       rating?: string;
       source?: string;
+      from?: string;
+      to?: string;
     }) {
       return call<{
         reviews: AdminReview[];

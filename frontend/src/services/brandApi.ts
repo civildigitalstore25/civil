@@ -10,6 +10,8 @@ export interface BrandRecord {
   name: string;
   slug: string;
   categories: BrandCategory[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 interface BrandResponse {

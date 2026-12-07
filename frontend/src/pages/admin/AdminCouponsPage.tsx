@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import ConfirmModal from '../../components/admin/ConfirmModal';
+import { AdminDateRangeFilter } from '../../components/admin/AdminPageToolbar';
 import CouponHeader from '../../components/admin/coupon/CouponHeader';
 import CouponTable from '../../components/admin/coupon/CouponTable';
 import CouponModal from '../../components/admin/coupon/CouponModal';
 import { useCoupons } from '../../context/CouponContext';
 import type { Coupon } from '../../types/coupon';
+import { isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
 
 export const AdminCouponsPage: React.FC = () => {
   const { coupons, deleteCoupon, toggleStatus, refreshCoupons, isLoading } = useCoupons();
@@ -17,6 +19,13 @@ export const AdminCouponsPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [couponToEdit, setCouponToEdit] = useState<Coupon | null>(null);
   const [couponToDelete, setCouponToDelete] = useState<Coupon | null>(null);
+  const [dateRange, setDateRange] = useState<DateRangeValue>('all');
+
+  // Coupons created in the selected period (Today / This week / This month / This year)
+  const couponsInRange = useMemo(
+    () => coupons.filter((coupon) => isWithinDateRange(coupon.createdAt, dateRange)),
+    [coupons, dateRange]
+  );
 
   // Notification Toast State
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -80,7 +89,11 @@ export const AdminCouponsPage: React.FC = () => {
       )}
 
       {/* Coupon Header */}
-      <CouponHeader totalCoupons={coupons.length} onCreateClick={handleOpenCreateModal} />
+      <CouponHeader totalCoupons={couponsInRange.length} onCreateClick={handleOpenCreateModal} />
+
+      <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-3 shadow-xs">
+        <AdminDateRangeFilter value={dateRange} onChange={setDateRange} />
+      </div>
 
       {/* Coupon Table & Card Listing */}
       {isLoading && coupons.length === 0 ? (
@@ -89,7 +102,7 @@ export const AdminCouponsPage: React.FC = () => {
         </div>
       ) : (
         <CouponTable
-          coupons={coupons}
+          coupons={couponsInRange}
           onEdit={handleOpenEditModal}
           onDelete={handleDeleteAttempt}
           onToggleStatus={handleToggleStatus}

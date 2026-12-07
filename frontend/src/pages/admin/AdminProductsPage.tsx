@@ -15,6 +15,7 @@ import {
   FileEdit,
   FileSpreadsheet,
   Layers,
+  Loader2,
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import AdminPageToolbar, { adminButtonClass } from '../../components/admin/AdminPageToolbar';
@@ -23,6 +24,7 @@ import ConfirmModal from '../../components/admin/ConfirmModal';
 import { ProductDetailsModal } from '../../components/admin/ProductDetailsModal';
 import { useProducts } from '../../context/ProductContext';
 import type { Product } from '../../types/product';
+import { isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
 
 export const AdminProductsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -30,6 +32,7 @@ export const AdminProductsPage: React.FC = () => {
     products,
     deleteProduct,
     bulkDeleteProducts,
+    bulkSetProductStatus,
     toggleBestSeller,
     toggleOutOfStock,
   } = useProducts();
@@ -41,6 +44,7 @@ export const AdminProductsPage: React.FC = () => {
   const [selectedBrand, setSelectedBrand] = useState<string>('All Brands');
   const [selectedStatus, setSelectedStatus] = useState<string>('All Status');
   const [isBestSellerOnly, setIsBestSellerOnly] = useState(false);
+  const [dateRange, setDateRange] = useState<DateRangeValue>('all');
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -54,15 +58,29 @@ export const AdminProductsPage: React.FC = () => {
 
   const [singleDeleteProduct, setSingleDeleteProduct] = useState<Product | null>(null);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
+  const [bulkStatusBusy, setBulkStatusBusy] = useState<'active' | 'inactive' | null>(null);
+  const [bulkFeedback, setBulkFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!bulkFeedback) return;
+    const timer = setTimeout(() => setBulkFeedback(null), 5000);
+    return () => clearTimeout(timer);
+  }, [bulkFeedback]);
+
+  // Products added in the selected period (Today / This week / This month / This year)
+  const productsInRange = useMemo(
+    () => products.filter((p) => isWithinDateRange(p.createdAt, dateRange)),
+    [products, dateRange]
+  );
 
   // Product status metrics for KPI cards
   const productStats = useMemo(() => {
-    const totalCount = products.length;
-    const activeCount = products.filter(
+    const totalCount = productsInRange.length;
+    const activeCount = productsInRange.filter(
       (p) => p.status === 'active' || (!p.status && p.status !== 'inactive' && p.status !== 'draft')
     ).length;
-    const inactiveCount = products.filter((p) => p.status === 'inactive').length;
-    const draftCount = products.filter((p) => p.status === 'draft').length;
+    const inactiveCount = productsInRange.filter((p) => p.status === 'inactive').length;
+    const draftCount = productsInRange.filter((p) => p.status === 'draft').length;
 
     return {
       total: totalCount,
@@ -70,7 +88,7 @@ export const AdminProductsPage: React.FC = () => {
       inactive: inactiveCount,
       draft: draftCount,
     };
-  }, [products]);
+  }, [productsInRange]);
 
   // Search Debounce Handler (~400ms)
   useEffect(() => {
@@ -100,7 +118,7 @@ export const AdminProductsPage: React.FC = () => {
 
   // Filtered Products Calculation
   const filteredProducts = useMemo(() => {
-    return products.filter((p) => {
+    return productsInRange.filter((p) => {
       const isDraft = p.status === 'draft';
 
       // Status filtering
@@ -145,7 +163,7 @@ export const AdminProductsPage: React.FC = () => {
 
       return matchesStatus && matchesSearch && matchesCategory && matchesBrand && matchesBestSeller;
     });
-  }, [products, debouncedSearch, selectedCategory, selectedBrand, selectedStatus, isBestSellerOnly]);
+  }, [productsInRange, debouncedSearch, selectedCategory, selectedBrand, selectedStatus, isBestSellerOnly]);
 
   // Reset page when filter or items-per-page changes
   const handleFilterChange = (setter: (val: any) => void, val: any) => {
@@ -160,6 +178,7 @@ export const AdminProductsPage: React.FC = () => {
     setSelectedBrand('All Brands');
     setSelectedStatus('All Status');
     setIsBestSellerOnly(false);
+    setDateRange('all');
     setCurrentPage(1);
   };
 
@@ -211,6 +230,42 @@ export const AdminProductsPage: React.FC = () => {
       setSelectedProductIds([]);
       setIsBulkDeleteModalOpen(false);
     }
+  };
+
+  // Bulk status change (Active / Inactive) for every selected product
+  const selectedDraftCount = useMemo(() => {
+    const selected = new Set(selectedProductIds);
+    return products.filter((p) => selected.has(p.id) && p.status === 'draft').length;
+  }, [products, selectedProductIds]);
+
+  const handleBulkStatus = async (status: 'active' | 'inactive') => {
+    if (selectedProductIds.length === 0 || bulkStatusBusy) return;
+    setBulkStatusBusy(status);
+    const result = await bulkSetProductStatus(selectedProductIds, status);
+    setBulkStatusBusy(null);
+
+    if (!result.success) {
+      setBulkFeedback({ type: 'error', text: result.error || 'Could not update product status. Please try again.' });
+      return;
+    }
+
+    const label = status === 'active' ? 'Active' : 'Inactive';
+    const draftNote =
+      selectedDraftCount > 0
+        ? ` ${selectedDraftCount} draft(s) were skipped - publish drafts from the edit page.`
+        : '';
+    setBulkFeedback({
+      type: 'success',
+      text: `${result.updated} product(s) set to ${label}.${draftNote}`,
+    });
+    setSelectedProductIds([]);
+  };
+
+  const allFilteredSelected =
+    filteredProducts.length > 0 && filteredProducts.every((p) => selectedProductIds.includes(p.id));
+
+  const handleSelectAllFiltered = () => {
+    setSelectedProductIds(Array.from(new Set([...selectedProductIds, ...filteredProducts.map((p) => p.id)])));
   };
 
   // Export to Excel
@@ -328,7 +383,7 @@ export const AdminProductsPage: React.FC = () => {
               title="Export complete product catalogue to Excel"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Export All ({productStats.total})</span>
+              <span>Export All ({products.length})</span>
             </button>
 
             <button
@@ -515,6 +570,8 @@ export const AdminProductsPage: React.FC = () => {
           searchValue={searchInput}
           onSearchChange={setSearchInput}
           searchPlaceholder="Search product name, brand, version, or category"
+          dateRange={dateRange}
+          onDateRangeChange={(value) => handleFilterChange(setDateRange, value)}
           filters={[
             {
               id: 'category',
@@ -569,14 +626,70 @@ export const AdminProductsPage: React.FC = () => {
           }
         />
 
+        {/* Bulk action feedback */}
+        {bulkFeedback && (
+          <div
+            role="status"
+            className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-bold ${
+              bulkFeedback.type === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : 'border-rose-200 bg-rose-50 text-rose-700'
+            }`}
+          >
+            <span>{bulkFeedback.text}</span>
+            <button
+              type="button"
+              onClick={() => setBulkFeedback(null)}
+              className="shrink-0 text-[11px] font-extrabold underline-offset-2 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* Selected Products Banner */}
         {selectedProductIds.length > 0 && (
-          <div className="bg-[#F5A000] text-slate-950 px-5 py-3 rounded-2xl shadow-md flex items-center justify-between animate-fade-in">
-            <div className="flex items-center gap-2 font-black text-xs">
+          <div className="bg-[#F5A000] text-slate-950 px-5 py-3 rounded-2xl shadow-md flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between animate-fade-in">
+            <div className="flex flex-wrap items-center gap-2 font-black text-xs">
               <CheckCircle className="w-4 h-4 text-slate-950" />
               <span>{selectedProductIds.length} product(s) selected</span>
+              {!allFilteredSelected && filteredProducts.length > paginatedProducts.length && (
+                <button
+                  type="button"
+                  onClick={handleSelectAllFiltered}
+                  className="font-extrabold underline underline-offset-2 hover:text-slate-800 cursor-pointer"
+                >
+                  Select all {filteredProducts.length} matching products
+                </button>
+              )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={bulkStatusBusy !== null}
+                onClick={() => void handleBulkStatus('active')}
+                className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+              >
+                {bulkStatusBusy === 'active' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                )}
+                <span>Set Active</span>
+              </button>
+              <button
+                type="button"
+                disabled={bulkStatusBusy !== null}
+                onClick={() => void handleBulkStatus('inactive')}
+                className="px-3.5 py-1.5 bg-slate-700 hover:bg-slate-800 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+              >
+                {bulkStatusBusy === 'inactive' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <EyeOff className="w-3.5 h-3.5" />
+                )}
+                <span>Set Inactive</span>
+              </button>
               <button
                 type="button"
                 onClick={() => handleExportExcel('filtered')}
@@ -890,7 +1003,7 @@ export const AdminProductsPage: React.FC = () => {
                           <Package className="w-10 h-10 text-slate-300 mb-2 stroke-[1.5]" />
                           <p className="text-sm font-bold text-slate-600">No products found</p>
                           <p className="text-xs text-slate-400 mt-0.5">
-                            No products match your current search or status filter.
+                            No products match your current search, period, or status filter.
                           </p>
                         </div>
                       )}

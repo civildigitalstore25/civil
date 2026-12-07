@@ -586,6 +586,16 @@ export const getAdminReviews = async (req: AuthRequest, res: Response): Promise<
       base.product = new mongoose.Types.ObjectId(productId);
     }
     if (rating !== null) base.rating = rating;
+    // Optional date range (ISO strings), used by the admin Today / Week / Month / Year filter.
+    const createdAt: Record<string, Date> = {};
+    for (const [key, op] of [['from', '$gte'], ['to', '$lte']] as const) {
+      const raw = queryString(req.query[key]);
+      if (!raw) continue;
+      const date = new Date(raw);
+      if (Number.isNaN(date.getTime())) return sendError(res, 400, 'Invalid date filter.');
+      createdAt[op] = date;
+    }
+    if (Object.keys(createdAt).length > 0) base.createdAt = createdAt;
     if (source && source !== 'all' && source !== 'admin' && source !== 'customer') {
       return sendError(res, 400, 'Invalid source filter.');
     }

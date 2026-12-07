@@ -12,6 +12,10 @@ interface ProductContextType {
   updateProduct: (id: string, data: Partial<Product>, isDraft?: boolean) => Promise<{ success: boolean; product?: Product; error?: string }>;
   deleteProduct: (id: string) => Promise<{ success: boolean; error?: string }>;
   bulkDeleteProducts: (ids: string[]) => Promise<{ success: boolean; count: number }>;
+  bulkSetProductStatus: (
+    ids: string[],
+    status: 'active' | 'inactive'
+  ) => Promise<{ success: boolean; updated: number; error?: string }>;
   toggleBestSeller: (id: string) => void;
   toggleOutOfStock: (id: string) => void;
   /** Optimistic bump after a successful file download. */
@@ -121,6 +125,29 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
+  const bulkSetProductStatus = useCallback(async (ids: string[], status: 'active' | 'inactive') => {
+    try {
+      const result = await productApi.bulkSetStatus(ids, status);
+      if (result.success && result.products.length > 0) {
+        const byId = new Map<string, Product>();
+        result.products.forEach((product) => {
+          byId.set(product.id, product);
+          if (product._id) byId.set(product._id, product);
+        });
+        setProducts((current) =>
+          current.map((item) => byId.get(item.id) || (item._id ? byId.get(item._id) : undefined) || item)
+        );
+      }
+      return { success: result.success, updated: result.updated, ...(result.error ? { error: result.error } : {}) };
+    } catch (error) {
+      return {
+        success: false,
+        updated: 0,
+        error: error instanceof Error ? error.message : 'Failed to update status',
+      };
+    }
+  }, []);
+
   const toggleBestSeller = useCallback((id: string) => {
     void productApi.toggle(id, 'bestseller').then((product) => {
       if (!product) return;
@@ -165,6 +192,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       updateProduct,
       deleteProduct,
       bulkDeleteProducts,
+      bulkSetProductStatus,
       toggleBestSeller,
       toggleOutOfStock,
       bumpDownloadsCount,
@@ -179,6 +207,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       updateProduct,
       deleteProduct,
       bulkDeleteProducts,
+      bulkSetProductStatus,
       toggleBestSeller,
       toggleOutOfStock,
       bumpDownloadsCount,

@@ -180,6 +180,30 @@ export const productApi = {
     return { success: response.ok, count: response.ok ? ids.length : 0 };
   },
 
+  async bulkSetStatus(
+    ids: string[],
+    status: 'active' | 'inactive',
+  ): Promise<{ success: boolean; updated: number; products: Product[]; error?: string }> {
+    const { response, data } = await apiRequest<{
+      success: boolean;
+      updated?: number;
+      products?: Product[];
+      message?: string;
+      error?: string;
+    }>('/products/bulk-status', {
+      method: 'PATCH',
+      body: JSON.stringify({ ids, status }),
+    });
+    if (!response.ok) {
+      return { success: false, updated: 0, products: [], error: data.message || 'Failed to update status' };
+    }
+    return {
+      success: true,
+      updated: data.updated || 0,
+      products: (data.products || []).map(mapProduct),
+    };
+  },
+
   async toggle(id: string, kind: 'bestseller' | 'outofstock'): Promise<Product | null> {
     const path =
       kind === 'bestseller'

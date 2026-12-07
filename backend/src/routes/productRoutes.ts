@@ -8,6 +8,7 @@ import {
   updateProduct,
   deleteProduct,
   bulkDeleteProducts,
+  bulkUpdateProductStatus,
   toggleBestSeller,
   toggleOutOfStock,
   incrementProductViewCount,
@@ -28,7 +29,8 @@ router.get('/:id', getProductById);
 // Admin protected routes
 router.post('/', authenticate, authorizeRoles('admin', 'superadmin'), createProduct);
 router.put('/:id', authenticate, authorizeRoles('admin', 'superadmin'), updateProduct);
-router.delete('/bulk', authenticate, authorizeRoles('admin', 'superadmin'), bulkDeleteProducts);
+router.patch('/bulk-status', authenticate, authorizeRoles('admin', 'superadmin'), bulkUpdateProductStatus);
+router.delete('/bulk',authenticate, authorizeRoles('admin', 'superadmin'), bulkDeleteProducts);
 router.delete('/:id', authenticate, authorizeRoles('admin', 'superadmin'), deleteProduct);
 router.patch('/:id/toggle-bestseller', authenticate, authorizeRoles('admin', 'superadmin'), toggleBestSeller);
 router.patch('/:id/toggle-outofstock', authenticate, authorizeRoles('admin', 'superadmin'), toggleOutOfStock);
