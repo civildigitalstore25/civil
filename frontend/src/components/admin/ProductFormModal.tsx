@@ -455,6 +455,33 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       return;
     }
 
+    // Free/deal windows use IST date+time. An end before the start makes the offer look "ended" immediately.
+    const istMs = (date: string, time: string, fallback: string) => {
+      const d = date.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+      const tm = time.trim();
+      const ms = new Date(`${d}T${/^\d{2}:\d{2}$/.test(tm) ? tm : fallback}:00+05:30`).getTime();
+      return Number.isNaN(ms) ? null : ms;
+    };
+    if (isFreeProduct) {
+      const freeStart = istMs(freeProductStartDate, freeProductStartTime, '00:00');
+      const freeEnd = istMs(freeProductEndDate, freeProductEndTime, '23:59');
+      if (freeStart !== null && freeEnd !== null && freeEnd <= freeStart) {
+        setError('Free offer end must be after the start date/time (or clear the end date for no expiry).');
+        setActiveTab('deals');
+        return;
+      }
+    }
+    if (isDeal) {
+      const dealStart = istMs(dealStartDate, dealStartTime, '00:00');
+      const dealEnd = istMs(dealEndDate, dealEndTime, '23:59');
+      if (dealStart !== null && dealEnd !== null && dealEnd <= dealStart) {
+        setError('Deal end must be after the start date/time (or clear the end date for no expiry).');
+        setActiveTab('deals');
+        return;
+      }
+    }
+
     setIsSubmitting(true);
 
     const targetStatus: 'active' | 'inactive' | 'draft' = isDraftSave
@@ -1491,7 +1518,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </label>
 
                 {isFreeProduct && (
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2">
+                  <div className="space-y-3 pt-2">
+                    <p className="text-[11px] font-medium text-emerald-800/80">
+                      Leave end date empty for no expiry. End must be after start, or the store will treat the free offer as already finished.
+                    </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div>
                       <label className="font-bold text-emerald-900 block mb-1">Free Start Date</label>
                       <input
@@ -1528,6 +1559,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                         className="w-full px-3 py-2 bg-white border border-emerald-300 rounded-xl font-bold"
                       />
                     </div>
+                  </div>
                   </div>
                 )}
               </div>

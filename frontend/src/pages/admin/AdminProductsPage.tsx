@@ -904,6 +904,12 @@ export const AdminProductsPage: React.FC = () => {
                               Lifetime: ₹{product.lifetimePriceINR || product.lifetimePrice || '4,999'}
                             </span>
                           )}
+
+                          {product.isFreeProduct && (
+                            <span className="text-[9px] px-1.5 py-0.5 bg-emerald-600 text-white font-bold rounded-md inline-block mt-0.5">
+                              Free offer on
+                            </span>
+                          )}
                         </td>
 
                         {/* 7. Best Seller Inline Checkbox */}
