@@ -87,6 +87,19 @@ export const productApi = {
     return data.products.map((product) => mapProduct(product));
   },
 
+  /** Returns null only when the API confirms the product does not exist; throws on any other failure. */
+  async getBySlug(slug: string, signal?: AbortSignal): Promise<Product | null> {
+    const { response, data } = await apiRequest<ProductMutationResponse>(
+      `/products/slug/${encodeURIComponent(slug)}`,
+      { signal },
+    );
+    if (response.status === 404) return null;
+    if (!response.ok || !data.product) {
+      throw new Error(readError(data, 'Failed to load product'));
+    }
+    return mapProduct(data.product);
+  },
+
   async suggest(
     query: string,
     category?: string,
