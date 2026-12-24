@@ -1,9 +1,10 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { model, type Document, type ObjectId } from '../db/odm.js';
 
 export type OrderStatus = 'Pending' | 'Processing' | 'Completed' | 'Cancelled';
 export type PaymentStatus = 'Paid' | 'Pending' | 'Failed';
 
 export interface IOrderItem {
+  _id?: ObjectId;
   id?: string;
   productId: string;
   title: string;
@@ -43,59 +44,47 @@ export interface IOrder extends Document {
   updatedAt: Date;
 }
 
-const orderItemSchema = new Schema<IOrderItem>(
-  {
-    productId: { type: String, required: true },
-    title: { type: String, required: true },
-    price: { type: Number, required: true, default: 0 },
-    quantity: { type: Number, required: true, default: 1 },
-    image: { type: String, default: '' },
-    fileFormat: { type: String, default: 'ZIP Download' },
-    driveLink: { type: String, default: '' },
-  },
-  { _id: true }
-);
-
-const orderSchema = new Schema<IOrder>(
-  {
-    orderId: { type: String, required: true, unique: true, index: true },
-    userId: { type: String, default: 'guest_user', index: true },
-    customerName: { type: String, required: true, trim: true },
-    customerEmail: { type: String, required: true, trim: true, lowercase: true, index: true },
-    customerPhone: { type: String, default: '', trim: true },
-    shippingAddress: { type: String, default: '' },
-    items: { type: [orderItemSchema], default: [] },
-    subtotal: { type: Number, required: true, default: 0 },
-    gst: { type: Number, required: true, default: 0 },
-    totalAmount: { type: Number, required: true, default: 0 },
-    status: {
-      type: String,
-      enum: ['Pending', 'Processing', 'Completed', 'Cancelled'],
-      default: 'Completed',
-      index: true,
+export const Order = model<IOrder>({
+  name: 'Order',
+  table: 'orders',
+  timestamps: true,
+  fields: {
+    orderId: { type: 'string', required: true, unique: true },
+    userId: { type: 'string', default: 'guest_user', index: true },
+    customerName: { type: 'string', required: true, trim: true },
+    customerEmail: { type: 'string', required: true, trim: true, lowercase: true, index: true },
+    customerPhone: { type: 'string', default: '', trim: true },
+    shippingAddress: { type: 'string', default: '' },
+    items: {
+      type: 'subdocs',
+      subId: true,
+      default: () => [],
+      fields: {
+        productId: { type: 'string', required: true },
+        title: { type: 'string', required: true },
+        price: { type: 'number', required: true, default: 0 },
+        quantity: { type: 'number', required: true, default: 1 },
+        image: { type: 'string', default: '' },
+        fileFormat: { type: 'string', default: 'ZIP Download' },
+        driveLink: { type: 'string', default: '' },
+      },
     },
-    paymentMethod: { type: String, default: 'UPI / QR Code' },
-    paymentStatus: {
-      type: String,
-      enum: ['Paid', 'Pending', 'Failed'],
-      default: 'Paid',
-      index: true,
-    },
-    downloadCount: { type: Number, default: 0 },
-    couponCode: { type: String, default: '' },
-    couponDiscount: { type: Number, default: 0 },
-    amountPaise: { type: Number, default: 0 },
-    phonepeOrderId: { type: String, default: '' },
-    confirmationEmailSent: { type: Boolean, default: false },
-    paidAt: { type: Date },
-    isGuest: { type: Boolean, default: false, index: true },
-    guestAccessTokenHashes: { type: [String], default: undefined, select: false, index: true },
+    subtotal: { type: 'number', required: true, default: 0 },
+    gst: { type: 'number', required: true, default: 0 },
+    totalAmount: { type: 'number', required: true, default: 0 },
+    status: { type: 'string', enum: ['Pending', 'Processing', 'Completed', 'Cancelled'], default: 'Completed', index: true },
+    paymentMethod: { type: 'string', default: 'UPI / QR Code' },
+    paymentStatus: { type: 'string', enum: ['Paid', 'Pending', 'Failed'], default: 'Paid', index: true },
+    downloadCount: { type: 'number', default: 0 },
+    couponCode: { type: 'string', default: '' },
+    couponDiscount: { type: 'number', default: 0 },
+    amountPaise: { type: 'number', default: 0 },
+    phonepeOrderId: { type: 'string', default: '' },
+    confirmationEmailSent: { type: 'boolean', default: false },
+    paidAt: { type: 'date' },
+    isGuest: { type: 'boolean', default: false, index: true },
+    guestAccessTokenHashes: { type: 'array', of: 'string', select: false },
   },
-  {
-    timestamps: true,
-  }
-);
+});
 
-export const Order = mongoose.model<IOrder>('Order', orderSchema);
 export default Order;
-

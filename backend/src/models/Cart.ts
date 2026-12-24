@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, Types } from 'mongoose';
+import { model, type Document, type ObjectId } from '../db/odm.js';
 
 export interface ICartItem {
   id: string;
@@ -18,50 +18,39 @@ export interface ICartItem {
 }
 
 export interface ICart extends Document {
-  user: Types.ObjectId;
+  user: ObjectId;
   items: ICartItem[];
   createdAt: Date;
   updatedAt: Date;
 }
 
-const cartItemSchema = new Schema<ICartItem>(
-  {
-    id: { type: String, required: true, trim: true },
-    productId: { type: String, required: true, trim: true },
-    baseProductId: { type: String, default: '', trim: true },
-    name: { type: String, required: true, trim: true },
-    brand: { type: String, default: '', trim: true },
-    category: { type: String, default: '', trim: true },
-    license: { type: String, default: '', trim: true },
-    image: { type: String, default: '' },
-    format: { type: String, default: '' },
-    fileSize: { type: String, default: '' },
-    price: { type: Number, required: true, default: 0, min: 0 },
-    oldPrice: { type: Number, default: 0, min: 0 },
-    quantity: { type: Number, required: true, default: 1, min: 1 },
-    instantDownload: { type: Boolean, default: true },
-  },
-  { _id: false }
-);
-
-const cartSchema = new Schema<ICart>(
-  {
-    user: {
-      type: Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      unique: true,
-      index: true,
-    },
+export const Cart = model<ICart>({
+  name: 'Cart',
+  table: 'carts',
+  timestamps: true,
+  fields: {
+    user: { type: 'objectId', ref: 'User', required: true, unique: true },
     items: {
-      type: [cartItemSchema],
-      default: [],
+      type: 'subdocs',
+      default: () => [],
+      fields: {
+        id: { type: 'string', required: true, trim: true },
+        productId: { type: 'string', required: true, trim: true },
+        baseProductId: { type: 'string', default: '', trim: true },
+        name: { type: 'string', required: true, trim: true },
+        brand: { type: 'string', default: '', trim: true },
+        category: { type: 'string', default: '', trim: true },
+        license: { type: 'string', default: '', trim: true },
+        image: { type: 'string', default: '' },
+        format: { type: 'string', default: '' },
+        fileSize: { type: 'string', default: '' },
+        price: { type: 'number', required: true, default: 0, min: 0 },
+        oldPrice: { type: 'number', default: 0, min: 0 },
+        quantity: { type: 'number', required: true, default: 1, min: 1 },
+        instantDownload: { type: 'boolean', default: true },
+      },
     },
   },
-  {
-    timestamps: true,
-  }
-);
+});
 
-export const Cart = mongoose.model<ICart>('Cart', cartSchema);
 export default Cart;
