@@ -5,8 +5,13 @@ import helmet from 'helmet';
 import routes from './routes/index.js';
 import { config } from './config/index.js';
 import { ensureDbReady } from './config/db.js';
+import { getPool } from './db/odm.js';
+import { productOpenGraph } from './controllers/ogController.js';
 
 const app: Express = express();
+
+// nginx terminates HTTPS and forwards the client address (needed by express-rate-limit).
+app.set('trust proxy', 1);
 
 const withWwwVariants = (url: string): string[] => {
   try {
@@ -57,9 +62,20 @@ app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// Liveness only — does not touch MongoDB (use this to confirm the function boots).
+// Liveness only — does not touch the database.
 app.get('/health', (_req, res) => {
   res.json({ ok: true });
+});
+
+// Readiness, used by the VPS deploy script before a release goes live: checks MySQL too.
+app.get('/api/health', async (_req, res) => {
+  try {
+    await ensureDbReady();
+    await getPool().query('SELECT 1');
+    res.json({ ok: true, db: 'mysql' });
+  } catch {
+    res.status(503).json({ ok: false });
+  }
 });
 
 app.use(async (_req: Request, _res: Response, next: NextFunction) => {
@@ -74,6 +90,9 @@ app.use(async (_req: Request, _res: Response, next: NextFunction) => {
 app.get('/', (_req, res) => {
   res.json({ ok: true, service: 'civil-backend' });
 });
+
+// Share previews for social crawlers (nginx routes crawler requests for /<slug> here).
+app.get('/api/og/:slug', productOpenGraph);
 
 app.use('/api', routes);
 

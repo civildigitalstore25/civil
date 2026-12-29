@@ -1,4 +1,4 @@
-import mongoose, { Schema, type Document } from 'mongoose';
+import { model, type Document } from '../db/odm.js';
 
 export type BannerSlot = 'left' | 'right';
 
@@ -14,20 +14,21 @@ export interface IBanner extends Document {
   sortOrder: number;
 }
 
-const bannerSchema = new Schema<IBanner>(
-  {
-    slot: { type: String, enum: ['left', 'right'], required: true },
-    imageUrl: { type: String, required: true, trim: true },
-    linkUrl: { type: String, default: '', trim: true },
-    headline: { type: String, default: '', trim: true },
-    subheadline: { type: String, default: '', trim: true },
-    ctaLabel: { type: String, default: '', trim: true },
-    altText: { type: String, default: '', trim: true },
-    isActive: { type: Boolean, default: true },
-    sortOrder: { type: Number, default: 0 },
+export const Banner = model<IBanner>({
+  name: 'Banner',
+  table: 'banners',
+  timestamps: true,
+  fields: {
+    slot: { type: 'string', enum: ['left', 'right'], required: true, index: true },
+    imageUrl: { type: 'string', required: true, trim: true },
+    linkUrl: { type: 'string', default: '', trim: true },
+    headline: { type: 'string', default: '', trim: true },
+    subheadline: { type: 'string', default: '', trim: true },
+    ctaLabel: { type: 'string', default: '', trim: true },
+    altText: { type: 'string', default: '', trim: true },
+    isActive: { type: 'boolean', default: true },
+    sortOrder: { type: 'number', default: 0 },
   },
-  { timestamps: true },
-);
+});
 
-export const Banner = mongoose.model<IBanner>('Banner', bannerSchema);
 export default Banner;

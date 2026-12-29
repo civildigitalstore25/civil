@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Local only — on Vercel, env vars come from the project settings.
+// .env.local / .env next to the backend (on the VPS: shared/.env.local, linked into each release).
 try {
   const configDirectory = path.dirname(fileURLToPath(import.meta.url));
   dotenv.config({ path: path.resolve(configDirectory, '../../.env.local') });
@@ -32,7 +32,9 @@ const formatPrivateKey = (key?: string): string => {
 export const config = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: Number(process.env.PORT) || 5000,
-  mongoUri: required('MONGO_URI'),
+  // mysql://user:password@127.0.0.1:3306/database
+  databaseUrl: required('DATABASE_URL'),
+  host: process.env.HOST?.trim() || '127.0.0.1',
   jwtSecret,
   frontendUrl: required('FRONTEND_URL'),
   googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() ?? '',

@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import mongoose from 'mongoose';
+import { ObjectId } from '../db/odm.js';
 import Coupon from '../models/Coupon.js';
 
 export const getCoupons = async (_req: Request, res: Response): Promise<void> => {
@@ -29,7 +29,7 @@ export const getCoupons = async (_req: Request, res: Response): Promise<void> =>
 export const getCouponById = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = String(req.params.id || '');
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!ObjectId.isValid(id)) {
       res.status(404).json({ message: 'Coupon not found' });
       return;
     }
@@ -215,7 +215,7 @@ export const updateCoupon = async (req: Request, res: Response): Promise<void> =
 export const deleteCoupon = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = String(req.params.id || '');
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!ObjectId.isValid(id)) {
       res.status(404).json({ message: 'Coupon not found' });
       return;
     }
@@ -234,7 +234,7 @@ export const deleteCoupon = async (req: Request, res: Response): Promise<void> =
 export const toggleCouponStatus = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = String(req.params.id || '');
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!ObjectId.isValid(id)) {
       res.status(404).json({ message: 'Coupon not found' });
       return;
     }

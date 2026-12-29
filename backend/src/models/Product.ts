@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { model, type Document, type FieldDef } from '../db/odm.js';
 import { productCatalogFields } from './productCatalogFields.js';
 
 export interface IKeyFeature {
@@ -71,73 +71,77 @@ export interface IProduct extends Document {
   [key: string]: any;
 }
 
-const keyFeatureSchema = new Schema<IKeyFeature>(
-  {
-    icon: { type: String, default: 'CheckCircle' },
-    title: { type: String, default: '' },
-    description: { type: String, default: '' }
-  },
-  { _id: false }
-);
+const str: FieldDef = { type: 'string', default: '' };
 
-const productSchema = new Schema<IProduct>(
-  {
-    name: { type: String, required: true, trim: true },
-    version: { type: String, trim: true, default: '' },
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    category: { type: String, default: '' },
-    categorySlug: { type: String, default: '' },
-    software: { type: String, default: '' },
-    format: { type: String, default: '' },
-    fileSize: { type: String, default: '' },
-    price: { type: Number, required: true, default: 0 },
-    oldPrice: { type: Number, default: 0 },
-    discountPercent: { type: Number, default: 0 },
-    rating: { type: Number, default: 0 },
-    reviewCount: { type: Number, default: 0 },
-    downloadsCount: { type: Number, default: 0 },
-    viewCount: { type: Number, default: 0 },
-    badge: { type: String, default: '' },
-    isBestSeller: { type: Boolean, default: false },
-    isNewArrival: { type: Boolean, default: false },
-    isOutOfStock: { type: Boolean, default: false },
-    status: { type: String, enum: ['active', 'inactive', 'draft'], default: 'active' },
-    shortDescription: { type: String, default: '' },
-    longDescription: { type: String, default: '' },
-    detailsDescription: { type: String, default: '' },
-    description: { type: [String], default: [] },
-    includedFiles: { type: [String], default: [] },
-    images: { type: [String], default: [] },
+export const Product = model<IProduct>({
+  name: 'Product',
+  table: 'products',
+  timestamps: true,
+  fields: {
+    name: { type: 'string', required: true, trim: true },
+    version: { type: 'string', trim: true, default: '' },
+    slug: { type: 'string', required: true, unique: true, lowercase: true, trim: true },
+    category: { type: 'string', default: '' },
+    categorySlug: str,
+    software: { type: 'string', default: '' },
+    format: str,
+    fileSize: str,
+    price: { type: 'number', required: true, default: 0 },
+    oldPrice: { type: 'number', default: 0 },
+    discountPercent: { type: 'number', default: 0 },
+    rating: { type: 'number', default: 0 },
+    reviewCount: { type: 'number', default: 0 },
+    downloadsCount: { type: 'number', default: 0 },
+    viewCount: { type: 'number', default: 0 },
+    badge: str,
+    isBestSeller: { type: 'boolean', default: false },
+    isNewArrival: { type: 'boolean', default: false },
+    isOutOfStock: { type: 'boolean', default: false },
+    status: { type: 'string', enum: ['active', 'inactive', 'draft'], default: 'active', index: true },
+    shortDescription: { type: 'string', default: '', long: true },
+    longDescription: { type: 'string', default: '', long: true },
+    detailsDescription: { type: 'string', default: '', long: true },
+    description: { type: 'array', of: 'string', default: () => [] },
+    includedFiles: { type: 'array', of: 'string', default: () => [] },
+    images: { type: 'array', of: 'string', default: () => [] },
     specifications: {
-      format: { type: String, default: '' },
-      fileSize: { type: String, default: '' },
-      software: { type: String, default: '' },
-      version: { type: String, default: '' },
-      compatibility: { type: String, default: '' },
-      delivery: { type: String, default: '' },
-      access: { type: String, default: '' }
+      type: 'object',
+      default: () => ({ format: '', fileSize: '', software: '', version: '', compatibility: '', delivery: '', access: '' }),
+      fields: {
+        format: str,
+        fileSize: str,
+        software: str,
+        version: str,
+        compatibility: str,
+        delivery: str,
+        access: str,
+      },
     },
     compatibility: {
-      supportedSoftware: { type: String, default: '' },
-      compatibleVersions: { type: String, default: '' },
-      os: { type: String, default: '' },
-      fileTypes: { type: String, default: '' },
-      requirements: { type: String, default: '' }
+      type: 'object',
+      default: () => ({ supportedSoftware: '', compatibleVersions: '', os: '', fileTypes: '', requirements: '' }),
+      fields: {
+        supportedSoftware: str,
+        compatibleVersions: str,
+        os: str,
+        fileTypes: str,
+        requirements: str,
+      },
     },
-    seoTitle: { type: String, default: '' },
-    seoDescription: { type: String, default: '' },
-    seoKeywords: { type: [String], default: [] },
-    keyFeatures: { type: [keyFeatureSchema], default: [] },
+    seoTitle: str,
+    seoDescription: { type: 'string', default: '', long: true },
+    seoKeywords: { type: 'array', of: 'string', default: () => [] },
+    keyFeatures: {
+      type: 'subdocs',
+      default: () => [],
+      fields: {
+        icon: { type: 'string', default: 'CheckCircle' },
+        title: str,
+        description: str,
+      },
+    },
     ...productCatalogFields,
   },
-  {
-    timestamps: true
-  }
-);
+});
 
-productSchema.index({ status: 1, name: 1 });
-productSchema.index({ status: 1, category: 1, software: 1 });
-productSchema.index({ status: 1, brand: 1 });
-
-export const Product = mongoose.model<IProduct>('Product', productSchema);
 export default Product;

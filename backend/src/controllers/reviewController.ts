@@ -1,5 +1,5 @@
 import type { Response } from 'express';
-import mongoose, { type Types } from 'mongoose';
+import { ObjectId } from '../db/odm.js';
 import Review, { REVIEW_LIMITS, type IReview, type ReviewStatus } from '../models/Review.js';
 import Product from '../models/Product.js';
 import { userOrdersFilter } from '../services/orderAccess.js';
@@ -29,7 +29,7 @@ const queryInt = (value: unknown, fallback: number, min: number, max: number): n
 
 const paramId = (req: AuthRequest, key: string): string => String(req.params[key] ?? '').trim();
 
-const isObjectId = (value: string): boolean => mongoose.isValidObjectId(value) && /^[a-f\d]{24}$/i.test(value);
+const isObjectId = (value: string): boolean => ObjectId.isValid(value);
 
 /** Plain text only: strip control characters (keep new lines / tabs), normalise line endings, trim. */
 const cleanText = (value: unknown): string =>
@@ -58,10 +58,10 @@ const parseAdminCreatedAt = (value: unknown): Date | null => {
   return date;
 };
 
-const persistAdminCreatedAt = async (reviewId: Types.ObjectId, body: Record<string, unknown>) => {
+const persistAdminCreatedAt = async (reviewId: ObjectId, body: Record<string, unknown>) => {
   const createdAt = parseAdminCreatedAt(body.createdAt);
   if (!createdAt) return null;
-  // Use the native collection — Mongoose timestamps block $set/assignment on createdAt.
+  // Raw write that skips timestamps (assignment to createdAt is ignored, as with Mongoose).
   await Review.collection.updateOne({ _id: reviewId }, { $set: { createdAt } });
   return createdAt;
 };
@@ -142,11 +142,11 @@ const emptySummary = (): RatingSummary => ({
   distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
 });
 
-const buildSummary = async (productId: Types.ObjectId): Promise<RatingSummary> => {
-  const rows = await Review.aggregate<{ _id: number; count: number }>([
-    { $match: { product: productId, status: 'approved' } },
-    { $group: { _id: '$rating', count: { $sum: 1 } } },
-  ]);
+const buildSummary = async (productId: ObjectId): Promise<RatingSummary> => {
+  const rows = (await Review.countBy({ product: productId, status: 'approved' }, ['rating'])).map((row) => ({
+    _id: Number(row.key.rating),
+    count: row.count,
+  }));
   const summary = emptySummary();
   let sum = 0;
   for (const row of rows) {
@@ -162,7 +162,7 @@ const buildSummary = async (productId: Types.ObjectId): Promise<RatingSummary> =
 };
 
 /** Keep Product.rating / Product.reviewCount (used by product cards & filters) in sync with approved reviews. */
-const syncProductRating = async (productId: Types.ObjectId): Promise<void> => {
+const syncProductRating = async (productId: ObjectId): Promise<void> => {
   try {
     const summary = await buildSummary(productId);
     await Product.updateOne(
@@ -261,7 +261,7 @@ export const getProductReviews = async (req: AuthRequest, res: Response): Promis
     const [reviews, filteredTotal, summary] = await Promise.all([
       Review.find(filter).sort(sort).skip((page - 1) * limit).limit(limit),
       Review.countDocuments(filter),
-      buildSummary(product._id as Types.ObjectId),
+      buildSummary(product._id as ObjectId),
     ]);
 
     res.json({
@@ -432,8 +432,8 @@ export const createReview = async (req: AuthRequest, res: Response): Promise<voi
         approvedAt: new Date(),
         approvedBy: user._id,
       });
-      await persistAdminCreatedAt(review._id as Types.ObjectId, body);
-      await syncProductRating(product._id as Types.ObjectId);
+      await persistAdminCreatedAt(review._id as ObjectId, body);
+      await syncProductRating(product._id as ObjectId);
       const created = await Review.findById(review._id);
       res.status(201).json({
         success: true,
@@ -451,7 +451,7 @@ export const createReview = async (req: AuthRequest, res: Response): Promise<voi
     const existing = await Review.findOne({ product: product._id, user: user._id });
     if (existing) {
       const result = await applyCustomerEdit(existing, user, parsed.value, productId);
-      if (result.wasApproved && result.changed) await syncProductRating(product._id as Types.ObjectId);
+      if (result.wasApproved && result.changed) await syncProductRating(product._id as ObjectId);
       res.json({
         success: true,
         updated: true,
@@ -496,7 +496,7 @@ export const updateReview = async (req: AuthRequest, res: Response): Promise<voi
     if (!review) return sendError(res, 404, 'This review no longer exists. It may have been deleted.');
 
     const admin = isAdminUser(user);
-    const isOwner = Boolean(review.user && review.user.equals(user._id as Types.ObjectId));
+    const isOwner = Boolean(review.user && review.user.equals(user._id as ObjectId));
     if (!admin && !isOwner) return sendError(res, 403, 'You can only edit your own review.');
 
     const body = (req.body ?? {}) as Record<string, unknown>;
@@ -527,7 +527,7 @@ export const updateReview = async (req: AuthRequest, res: Response): Promise<voi
     review.title = parsed.value.title;
     review.comment = parsed.value.comment;
     await review.save();
-    await persistAdminCreatedAt(review._id as Types.ObjectId, body);
+    await persistAdminCreatedAt(review._id as ObjectId, body);
     await syncProductRating(review.product);
     // Re-read after native createdAt write — document assignment to createdAt is ignored by timestamps.
     const fresh = await Review.findById(review._id).populate([
@@ -555,7 +555,7 @@ export const deleteReview = async (req: AuthRequest, res: Response): Promise<voi
     if (!review) return sendError(res, 404, 'This review no longer exists. It may have already been deleted.');
 
     const admin = isAdminUser(user);
-    const isOwner = Boolean(review.user && review.user.equals(user._id as Types.ObjectId));
+    const isOwner = Boolean(review.user && review.user.equals(user._id as ObjectId));
     if (!admin && !isOwner) return sendError(res, 403, 'You can only delete your own review.');
 
     const productId = review.product;
@@ -583,7 +583,7 @@ export const getAdminReviews = async (req: AuthRequest, res: Response): Promise<
     const base: Record<string, unknown> = {};
     if (productId) {
       if (!isObjectId(productId)) return sendError(res, 400, 'Invalid product filter.');
-      base.product = new mongoose.Types.ObjectId(productId);
+      base.product = new ObjectId(productId);
     }
     if (rating !== null) base.rating = rating;
     // Optional date range (ISO strings), used by the admin Today / Week / Month / Year filter.
@@ -633,20 +633,21 @@ export const getAdminReviews = async (req: AuthRequest, res: Response): Promise<
         .populate('product', 'name slug')
         .populate('user', 'name email'),
       Review.countDocuments(filter),
-      Review.aggregate<{ _id: ReviewStatus; count: number }>([
-        { $match: base },
-        { $group: { _id: '$status', count: { $sum: 1 } } },
-      ]),
-      Review.aggregate<{ _id: boolean; count: number; pending: number }>([
-        { $match: sourceBase },
-        {
-          $group: {
-            _id: { $eq: ['$isAdminCreated', true] },
-            count: { $sum: 1 },
-            pending: { $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] } },
-          },
-        },
-      ]),
+      Review.countBy(base, ['status']).then((rows) =>
+        rows.map((row) => ({ _id: row.key.status as ReviewStatus, count: row.count })),
+      ),
+      // Same result as the old $group on { $eq: ['$isAdminCreated', true] } with a pending sub-count.
+      Review.countBy(sourceBase, ['isAdminCreated', 'status']).then((rows) => {
+        const groups = new Map<boolean, { _id: boolean; count: number; pending: number }>();
+        for (const row of rows) {
+          const key = row.key.isAdminCreated === true;
+          const group = groups.get(key) ?? { _id: key, count: 0, pending: 0 };
+          group.count += row.count;
+          if (row.key.status === 'pending') group.pending += row.count;
+          groups.set(key, group);
+        }
+        return [...groups.values()];
+      }),
     ]);
 
     const sourceCounts = { customer: 0, admin: 0, customerPending: 0 };
@@ -716,8 +717,8 @@ export const adminCreateReview = async (req: AuthRequest, res: Response): Promis
       approvedAt: new Date(),
       approvedBy: user._id,
     });
-    await persistAdminCreatedAt(review._id as Types.ObjectId, body);
-    await syncProductRating(product._id as Types.ObjectId);
+    await persistAdminCreatedAt(review._id as ObjectId, body);
+    await syncProductRating(product._id as ObjectId);
     const created = await Review.findById(review._id).populate([
       { path: 'product', select: 'name slug' },
       { path: 'user', select: 'name email' },
@@ -745,7 +746,7 @@ const setStatus = async (req: AuthRequest, res: Response, next: 'approved' | 're
     review.status = 'approved';
     review.rejectionReason = '';
     review.approvedAt = new Date();
-    review.approvedBy = user._id as Types.ObjectId;
+    review.approvedBy = user._id as ObjectId;
     // Refresh the verified badge in case the customer purchased after writing the review.
     // Best effort: a failed lookup must never block the approval itself.
     if (review.user && !review.isAdminCreated) {

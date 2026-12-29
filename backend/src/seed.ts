@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import { config } from './config/index.js';
 import User from './models/User.js';
 
@@ -55,11 +54,12 @@ export const seedSuperAdmin = async (): Promise<void> => {
 // Executed directly when calling `npm run seed`
 const runStandaloneSeed = async () => {
   try {
-    console.log(`Connecting to database at ${config.mongoUri}...`);
-    await mongoose.connect(config.mongoUri);
+    const { connectDB } = await import('./config/db.js');
+    const { disconnect } = await import('./db/odm.js');
+    await connectDB();
     await seedSuperAdmin();
     console.log('Seeding completed cleanly.');
-    await mongoose.disconnect();
+    await disconnect();
     process.exit(0);
   } catch (err) {
     console.error('Seed process failed:', err);

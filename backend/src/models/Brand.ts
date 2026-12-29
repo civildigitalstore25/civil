@@ -1,4 +1,4 @@
-import mongoose, { Schema, type Document } from 'mongoose';
+import { model, type Document } from '../db/odm.js';
 
 export interface IBrandCategory {
   name: string;
@@ -11,22 +11,22 @@ export interface IBrand extends Document {
   categories: IBrandCategory[];
 }
 
-const categorySchema = new Schema<IBrandCategory>(
-  {
-    name: { type: String, required: true, trim: true },
-    slug: { type: String, required: true, trim: true },
+export const Brand = model<IBrand>({
+  name: 'Brand',
+  table: 'brands',
+  timestamps: true,
+  fields: {
+    name: { type: 'string', required: true, trim: true },
+    slug: { type: 'string', required: true, unique: true, lowercase: true, trim: true },
+    categories: {
+      type: 'subdocs',
+      default: () => [],
+      fields: {
+        name: { type: 'string', required: true, trim: true },
+        slug: { type: 'string', required: true, trim: true },
+      },
+    },
   },
-  { _id: false },
-);
+});
 
-const brandSchema = new Schema<IBrand>(
-  {
-    name: { type: String, required: true, trim: true },
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    categories: { type: [categorySchema], default: [] },
-  },
-  { timestamps: true },
-);
-
-export const Brand = mongoose.model<IBrand>('Brand', brandSchema);
 export default Brand;

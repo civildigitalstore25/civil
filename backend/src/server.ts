@@ -6,8 +6,9 @@ const startServer = async () => {
   try {
     await ensureDbReady();
 
-    app.listen(config.port, () => {
-      console.log(`Server running on port ${config.port}`);
+    // Behind nginx on the VPS: listen on loopback only (HOST overrides).
+    app.listen(config.port, config.host, () => {
+      console.log(`Server running on ${config.host}:${config.port}`);
     });
   } catch (error) {
     console.error('Failed to start server:', error);
