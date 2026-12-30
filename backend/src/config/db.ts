@@ -2,6 +2,7 @@ import { config } from './index.js';
 import { connect, ensureTables } from '../db/odm.js';
 import { seedSuperAdmin } from '../seed.js';
 import { Banner } from '../models/Banner.js';
+import { BlogPost } from '../models/BlogPost.js';
 import { Brand } from '../models/Brand.js';
 import { Cart } from '../models/Cart.js';
 import { Coupon } from '../models/Coupon.js';
@@ -15,7 +16,7 @@ declare global {
   var __civilDbReady: Promise<void> | undefined;
 }
 
-export const ALL_MODELS = [User, Product, Order, Review, Cart, Coupon, Brand, Banner];
+export const ALL_MODELS = [User, Product, Order, Review, Cart, Coupon, Brand, Banner, BlogPost];
 
 export const connectDB = async (): Promise<void> => {
   try {

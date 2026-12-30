@@ -11,7 +11,7 @@ import Product from '../models/Product.js';
  * (On Vercel this was frontend/middleware.ts.)
  */
 const SKIP =
-  /^(api|assets|admin|login|register|cart|checkout|account|auth|products|contact|payment|forgot-password|reset-password|change-password|static)/i;
+  /^(api|assets|admin|blog$|login|register|cart|checkout|account|auth|products|contact|payment|forgot-password|reset-password|change-password|static)/i;
 
 const escapeHtml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

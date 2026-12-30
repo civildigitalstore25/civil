@@ -5,6 +5,7 @@ const DEFAULT_ADMIN_PERMISSIONS = [
   'products',
   'draft-products',
   'banners',
+  'blog',
   'categories',
   'orders',
   'carts',

@@ -89,6 +89,16 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ mobileOpen, setMobil
       ),
     },
     {
+      key: 'blog',
+      name: 'Blog Posts',
+      path: '/admin/blog',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>
+      ),
+    },
+    {
       key: 'categories',
       name: 'Brands & Categories',
       path: '/admin/catalog',
@@ -182,7 +192,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ mobileOpen, setMobil
     if (item.key === 'carts') {
       return currentUser.permissions.includes('carts') || currentUser.permissions.includes('orders');
     }
-    if (item.key === 'banners' || item.key === 'draft-products' || item.key === 'reviews') {
+    if (item.key === 'banners' || item.key === 'blog' || item.key === 'draft-products' || item.key === 'reviews') {
       return currentUser.permissions.includes(item.key) || currentUser.permissions.includes('products');
     }
     return currentUser.permissions.includes(item.key);

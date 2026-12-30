@@ -5,6 +5,8 @@ import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import PaymentResultPage from './pages/PaymentResultPage';
 import ContactUsPage from './pages/ContactUsPage';
+import BlogListPage from './pages/BlogListPage';
+import BlogPostPage from './pages/BlogPostPage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
@@ -31,6 +33,8 @@ import AddProductPage from './pages/admin/AddProductPage';
 import EditProductPage from './pages/admin/EditProductPage';
 import AdminCatalogPage from './pages/admin/AdminCatalogPage';
 import AdminBannersPage from './pages/admin/AdminBannersPage';
+import AdminBlogPage from './pages/admin/AdminBlogPage';
+import AdminBlogEditorPage from './pages/admin/AdminBlogEditorPage';
 import AdminCouponsPage from './pages/admin/AdminCouponsPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
@@ -84,6 +88,8 @@ function App() {
                   <Route path="/contact-us" element={<ContactUsPage />} />
                   <Route path="/contact" element={<ContactUsPage />} />
                   <Route path="/payment/result/:merchantOrderId" element={<PaymentResultPage />} />
+                  <Route path="/blog" element={<BlogListPage />} />
+                  <Route path="/blog/:slug" element={<BlogPostPage />} />
                   <Route path="/products" element={<ProductListingPage />} />
 
                   {/* User Protected Routes */}
@@ -180,6 +186,30 @@ function App() {
                     element={
                       <AdminRoute>
                         <AdminBannersPage />
+                      </AdminRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/blog"
+                    element={
+                      <AdminRoute>
+                        <AdminBlogPage />
+                      </AdminRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/blog/new"
+                    element={
+                      <AdminRoute>
+                        <AdminBlogEditorPage />
+                      </AdminRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/blog/:id/edit"
+                    element={
+                      <AdminRoute>
+                        <AdminBlogEditorPage />
                       </AdminRoute>
                     }
                   />

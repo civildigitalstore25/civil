@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Check,
   FileEdit,
+  FileText,
   FolderTree,
   Image,
   KeyRound,
@@ -50,6 +51,7 @@ const MENU_GROUPS: { title: string; options: MenuOption[] }[] = [
       { key: 'draft-products', label: 'Draft Products', icon: FileEdit },
       { key: 'categories', label: 'Brands & Categories', icon: FolderTree },
       { key: 'banners', label: 'Homepage Banners', icon: Image },
+      { key: 'blog', label: 'Blog Posts', icon: FileText },
     ],
   },
   {
