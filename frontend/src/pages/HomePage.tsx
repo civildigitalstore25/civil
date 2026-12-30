@@ -3,6 +3,7 @@ import Header from '../components/layout/Header';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import HeroSection from '../components/home/HeroSection';
+import NewProductsTicker from '../components/home/NewProductsTicker';
 import HomeBanners from '../components/home/HomeBanners';
 import SoftwareCollection from '../components/home/SoftwareCollection';
 import BestSellersSection from '../components/home/BestSellersSection';
@@ -30,6 +31,9 @@ export const HomePage = () => {
 
       {/* Main Content */}
       <main className="flex-grow">
+        {/* Moving list of the latest products */}
+        <NewProductsTicker />
+
         <HomeBanners />
         <HeroSection />
 

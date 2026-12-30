@@ -59,6 +59,40 @@
   }
 }
 
+/* Homepage "New products" strip (track holds two identical halves for a seamless loop). */
+@keyframes new-products-ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.new-products-ticker__track {
+  display: flex;
+  height: 100%;
+  width: max-content;
+  animation: new-products-ticker var(--ticker-duration, 60s) linear infinite;
+}
+
+.new-products-ticker:hover .new-products-ticker__track,
+.new-products-ticker:has(:focus-visible) .new-products-ticker__track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-products-ticker {
+    overflow-x: auto;
+  }
+  .new-products-ticker__track {
+    animation: none;
+  }
+  .new-products-ticker__copy {
+    display: none;
+  }
+}
+
 /* 3D brand tile for "Shop by Brand". Tilt is driven by --tilt-x / --tilt-y set on pointer move. */
 .brand-tile-3d {
   perspective: 600px;

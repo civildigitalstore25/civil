@@ -104,3 +104,12 @@ export const getCategoryProductCount = (
     return false;
   }).length;
 };
+
+/** Most recently added active products, newest first. */
+export const getLatestProducts = (products: Product[], limit: number): Product[] => {
+  const addedAt = (product: Product) => Date.parse(product.createdAt || '') || 0;
+  return products
+    .filter((p) => p.status !== 'inactive' && p.status !== 'draft')
+    .sort((a, b) => addedAt(b) - addedAt(a))
+    .slice(0, limit);
+};
