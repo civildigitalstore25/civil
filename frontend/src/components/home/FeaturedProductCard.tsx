@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { PackageOpen } from 'lucide-react';
 import { useProducts } from '../../context/ProductContext';
+import MovingTitle from '../common/MovingTitle';
 
 export const FeaturedProductCard: React.FC = () => {
   const { products, loading } = useProducts();
@@ -48,7 +49,7 @@ export const FeaturedProductCard: React.FC = () => {
   const categoryLabel = featuredProduct.software || featuredProduct.category || 'Featured';
 
   return (
-    <div className="w-full max-w-md bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 hover:border-[#F5A623]/50 rounded-2xl p-3 sm:p-4 shadow-2xl shadow-slate-950/60 transition-all duration-300 transform hover:-translate-y-1">
+    <div className="w-full max-w-md group bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 hover:border-[#F5A623]/50 rounded-2xl p-3 sm:p-4 shadow-2xl shadow-slate-950/60 transition-all duration-300 transform hover:-translate-y-1">
       {/* Image Container */}
       <Link
         to={`/${featuredProduct.slug}/`}
@@ -85,8 +86,8 @@ export const FeaturedProductCard: React.FC = () => {
 
         {/* Product Title */}
         <Link to={`/${featuredProduct.slug}/`} className="block">
-          <h3 className="text-lg md:text-xl font-bold text-white leading-snug hover:text-[#F5A623] transition-colors line-clamp-2">
-            {featuredProduct.name}
+          <h3 className="text-lg md:text-xl font-bold text-white leading-snug hover:text-[#F5A623] transition-colors">
+            <MovingTitle text={featuredProduct.name} />
           </h3>
         </Link>
 

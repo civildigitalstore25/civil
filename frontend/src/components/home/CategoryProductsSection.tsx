@@ -42,7 +42,7 @@ export const CategoryProductsSection: React.FC = () => {
             {/* Product Grid - Fully Responsive */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
               {catProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard key={product.id} product={product} movingTitle />
               ))}
             </div>
           </section>

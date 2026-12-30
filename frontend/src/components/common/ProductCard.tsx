@@ -14,15 +14,18 @@ import {
 } from '../../utils/productDisplay';
 import { useNow } from '../../hooks/useNow';
 import OfferCountdown from '../product/OfferCountdown';
+import MovingTitle from './MovingTitle';
 
 interface ProductCardProps {
   product: Product;
   compact?: boolean;
   /** `list` renders a horizontal row from the md breakpoint up (grid card on small screens). */
   layout?: 'grid' | 'list';
+  /** Scrolls the product title sideways in a loop (used on the homepage). */
+  movingTitle?: boolean;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product, compact = false, layout = 'grid' }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ product, compact = false, layout = 'grid', movingTitle = false }) => {
   const isList = layout === 'list';
   const { addToCart } = useCart();
   const navigate = useNavigate();
@@ -144,11 +147,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, compact = fal
 
         <Link to={`/${product.slug}/`} className="block">
           <h3
-            className={`line-clamp-2 font-bold leading-snug text-slate-900 transition-colors group-hover:text-[#F5A623] ${
+            className={`${movingTitle ? '' : 'line-clamp-2'} font-bold leading-snug text-slate-900 transition-colors group-hover:text-[#F5A623] ${
               compact ? 'mb-1 text-[12px] sm:mb-1.5 sm:text-[13px]' : 'mb-1 text-[13px] sm:mb-2 sm:text-lg'
             }`}
           >
-            {product.name}
+            {movingTitle ? <MovingTitle text={product.name} /> : product.name}
           </h3>
         </Link>
 

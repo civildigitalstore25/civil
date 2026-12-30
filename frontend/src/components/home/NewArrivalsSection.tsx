@@ -41,7 +41,7 @@ export const NewArrivalsSection: React.FC = () => {
         {/* Product Cards Grid - Fully Responsive */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           {newArrivals.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard key={product.id} product={product} movingTitle />
           ))}
         </div>
 

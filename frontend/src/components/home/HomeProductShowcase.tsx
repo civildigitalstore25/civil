@@ -147,7 +147,7 @@ export const HomeProductShowcase: React.FC = () => {
         {displayedProducts.length > 0 ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 pt-1 sm:pt-2">
             {displayedProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.id} product={product} movingTitle />
             ))}
           </div>
         ) : (

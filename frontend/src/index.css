@@ -59,6 +59,58 @@
   }
 }
 
+/* Homepage product titles: one line, always scrolling. Each half is at least as wide as the card, so short names loop too. */
+@keyframes moving-title {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.moving-title {
+  display: block;
+  overflow: hidden;
+}
+
+.moving-title__track {
+  display: flex;
+  width: max-content;
+  min-width: 200%;
+  animation: moving-title var(--moving-title-duration, 12s) linear infinite;
+}
+
+.moving-title__text {
+  flex: 1 0 50%;
+  padding-right: 2rem;
+  white-space: nowrap;
+}
+
+.group:hover .moving-title__track,
+.group:has(:focus-visible) .moving-title__track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moving-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .moving-title__track {
+    display: inline;
+    animation: none;
+  }
+  .moving-title__text {
+    padding-right: 0;
+    white-space: normal;
+  }
+  .moving-title__copy {
+    display: none;
+  }
+}
+
 /* 3D brand tile for "Shop by Brand". Tilt is driven by --tilt-x / --tilt-y set on pointer move. */
 .brand-tile-3d {
   perspective: 600px;
