@@ -23,6 +23,9 @@ export interface ProductSearchParams {
   limit?: number;
 }
 
+/** A product in the admin trash, with the status it returns to when restored. */
+export type TrashedProduct = Product & { statusBeforeTrash?: string; trashedAt?: string | null };
+
 interface ProductListResponse {
   success: boolean;
   products?: Product[];
@@ -181,16 +184,39 @@ export const productApi = {
     const { response, data } = await apiRequest<ProductMutationResponse>(`/products/${id}`, {
       method: 'DELETE',
     });
+    if (!response.ok) return { success: false, error: readError(data, 'Failed to move product to trash') };
+    return { success: true };
+  },
+
+  async listTrash(): Promise<TrashedProduct[]> {
+    const { response, data } = await apiRequest<ProductListResponse>('/products/trash');
+    if (!response.ok || !data.products) throw new Error(data.message || 'Failed to load trash');
+    return data.products.map((product) => mapProduct(product));
+  },
+
+  async restore(ids: string[]): Promise<{ success: boolean; count: number; error?: string }> {
+    const { response, data } = await apiRequest<ProductMutationResponse & { count?: number }>(
+      '/products/trash/restore',
+      { method: 'PATCH', body: JSON.stringify({ ids }) },
+    );
+    if (!response.ok) return { success: false, count: 0, error: readError(data, 'Failed to restore') };
+    return { success: true, count: data.count || 0 };
+  },
+
+  async removeForever(id: string): Promise<{ success: boolean; error?: string }> {
+    const { response, data } = await apiRequest<ProductMutationResponse>(`/products/trash/${id}`, {
+      method: 'DELETE',
+    });
     if (!response.ok) return { success: false, error: readError(data, 'Failed to delete product') };
     return { success: true };
   },
 
   async bulkRemove(ids: string[]): Promise<{ success: boolean; count: number }> {
-    const { response } = await apiRequest<ProductMutationResponse>('/products/bulk', {
+    const { response, data } = await apiRequest<ProductMutationResponse & { count?: number }>('/products/bulk', {
       method: 'DELETE',
       body: JSON.stringify({ ids }),
     });
-    return { success: response.ok, count: response.ok ? ids.length : 0 };
+    return { success: response.ok, count: response.ok ? (data.count ?? ids.length) : 0 };
   },
 
   async bulkSetStatus(

@@ -237,7 +237,8 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
       limit = 100
     } = req.query;
 
-    const andFilters: Record<string, any>[] = [];
+    // Trashed products are only listed by getTrashedProducts.
+    const andFilters: Record<string, any>[] = [{ status: { $ne: 'trash' } }];
 
     if (search && String(search).trim()) {
       const searchCond = buildSearchCondition(String(search));
@@ -317,7 +318,7 @@ export const getProductBySlug = async (req: Request, res: Response): Promise<voi
   try {
     const slug = String(req.params.slug || '').trim().toLowerCase();
     const product = await Product.findOne({ slug });
-    if (!product) {
+    if (!product || product.status === 'trash') {
       res.status(404).json({ success: false, message: 'Product not found' });
       return;
     }
@@ -331,11 +332,11 @@ export const getProductBySlug = async (req: Request, res: Response): Promise<voi
 export const getProductById = async (req: Request, res: Response): Promise<void> => {
   try {
     const product = await Product.findById(req.params.id);
-    if (!product) {
+    const isAdmin = await checkIsAdmin(req);
+    if (!product || (product.status === 'trash' && !isAdmin)) {
       res.status(404).json({ success: false, message: 'Product not found' });
       return;
     }
-    const isAdmin = await checkIsAdmin(req);
     res.json({ success: true, product: sanitizeProduct(product, isAdmin) });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to fetch product', error });
@@ -399,6 +400,16 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
     if (data && typeof data === 'object') {
       delete data.rating;
       delete data.reviewCount;
+      // Trash fields only change through the trash endpoints.
+      delete data.statusBeforeTrash;
+      delete data.trashedAt;
+      if (data.status === 'trash') delete data.status;
+    }
+
+    // A page left open must not quietly bring a trashed product back.
+    if (await Product.exists({ _id: id, status: 'trash' })) {
+      res.status(409).json({ success: false, message: 'This product is in the trash. Restore it before editing.' });
+      return;
     }
 
     if (data.slug) {
@@ -411,7 +422,8 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
 
       const duplicate = await Product.findOne({ slug: normalizedSlug, _id: { $ne: id as any } } as any);
       if (duplicate) {
-        res.status(400).json({ success: false, message: `Slug "${normalizedSlug}" is already taken.` });
+        const where = duplicate.status === 'trash' ? ' by a product in the trash' : '';
+        res.status(400).json({ success: false, message: `Slug "${normalizedSlug}" is already taken${where}.` });
         return;
       }
       data.slug = normalizedSlug;
@@ -435,31 +447,103 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
   }
 };
 
+const RESTORABLE_STATUSES = ['active', 'inactive', 'draft'] as const;
+
+const validProductIds = (ids: unknown): string[] =>
+  Array.isArray(ids)
+    ? ids.filter((id): id is string => typeof id === 'string' && /^[a-f\d]{24}$/i.test(id))
+    : [];
+
+/** Hides products from the store and the admin lists, remembering the status each one had. */
+const moveToTrash = async (ids: string[]): Promise<number> => {
+  const trashedAt = new Date();
+  let moved = 0;
+  for (const status of RESTORABLE_STATUSES) {
+    const result = await Product.updateMany(
+      { _id: { $in: ids }, status },
+      { $set: { status: 'trash', statusBeforeTrash: status, trashedAt } },
+    );
+    moved += result.modifiedCount;
+  }
+  return moved;
+};
+
+/** DELETE /api/products/:id - moves the product to the trash; nothing is erased. */
 export const deleteProduct = async (req: Request, res: Response): Promise<void> => {
   try {
-    const product = await Product.findByIdAndDelete(req.params.id);
-    if (!product) {
+    const id = String(req.params.id);
+    const moved = await moveToTrash(validProductIds([id]));
+    if (moved === 0) {
       res.status(404).json({ success: false, message: 'Product not found' });
       return;
     }
-    res.json({ success: true, message: 'Product deleted successfully' });
+    res.json({ success: true, message: 'Product moved to trash' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Failed to delete product', error });
+    res.status(500).json({ success: false, message: 'Failed to move product to trash', error });
   }
 };
 
+/** DELETE /api/products/bulk - moves several products to the trash. */
 export const bulkDeleteProducts = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { ids } = req.body;
-    if (!Array.isArray(ids) || ids.length === 0) {
+    const ids = validProductIds(req.body?.ids);
+    if (ids.length === 0) {
       res.status(400).json({ success: false, message: 'No product IDs provided' });
       return;
     }
 
-    await Product.deleteMany({ _id: { $in: ids } });
-    res.json({ success: true, message: `${ids.length} products deleted successfully` });
+    const moved = await moveToTrash(ids);
+    res.json({ success: true, count: moved, message: `${moved} product(s) moved to trash` });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Failed bulk delete', error });
+    res.status(500).json({ success: false, message: 'Failed to move products to trash', error });
+  }
+};
+
+/** GET /api/products/trash - trashed products, most recently trashed first (admin only). */
+export const getTrashedProducts = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const products = await Product.find({ status: 'trash' }).sort({ trashedAt: -1 }).lean();
+    res.json({ success: true, total: products.length, products });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to load trash', error });
+  }
+};
+
+/** PATCH /api/products/trash/restore - puts products back with the status they had before. */
+export const restoreProducts = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ids = validProductIds(req.body?.ids);
+    if (ids.length === 0) {
+      res.status(400).json({ success: false, message: 'No product IDs provided' });
+      return;
+    }
+
+    let restored = 0;
+    for (const status of RESTORABLE_STATUSES) {
+      const result = await Product.updateMany(
+        { _id: { $in: ids }, status: 'trash', statusBeforeTrash: status },
+        { $set: { status, statusBeforeTrash: '', trashedAt: null } },
+      );
+      restored += result.modifiedCount;
+    }
+    res.json({ success: true, count: restored, message: `${restored} product(s) restored` });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to restore products', error });
+  }
+};
+
+/** DELETE /api/products/trash/:id - erases a product for good. Only works on trashed products. */
+export const deleteTrashedProduct = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ids = validProductIds([req.params.id]);
+    const result = ids.length ? await Product.deleteMany({ _id: { $in: ids }, status: 'trash' }) : null;
+    if (!result?.deletedCount) {
+      res.status(404).json({ success: false, message: 'Product not found in trash' });
+      return;
+    }
+    res.json({ success: true, message: 'Product deleted permanently' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to delete product', error });
   }
 };
 
@@ -486,7 +570,7 @@ export const bulkUpdateProductStatus = async (req: Request, res: Response): Prom
     }
 
     const result = await Product.updateMany(
-      { _id: { $in: validIds }, status: { $ne: 'draft' } },
+      { _id: { $in: validIds }, status: { $nin: ['draft', 'trash'] } },
       { $set: { status } },
     );
     const products = await Product.find({ _id: { $in: validIds } });

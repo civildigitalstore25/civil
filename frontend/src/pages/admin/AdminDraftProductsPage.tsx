@@ -289,7 +289,7 @@ export const AdminDraftProductsPage: React.FC = () => {
                               type="button"
                               onClick={() => setDeleteConfirmDraft(draft)}
                               className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg cursor-pointer"
-                              title="Delete Draft"
+                              title="Move to Trash"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -373,9 +373,9 @@ export const AdminDraftProductsPage: React.FC = () => {
 
         <ConfirmModal
           isOpen={!!deleteConfirmDraft}
-          title="Delete Draft Product"
-          message={`Are you sure you want to permanently delete draft "${deleteConfirmDraft?.name}"? This action cannot be undone.`}
-          confirmText="Yes, Delete Draft"
+          title="Move draft to trash?"
+          message={`"${deleteConfirmDraft?.name}" will move to the trash. You can restore it from Products > Trash.`}
+          confirmText="Move to Trash"
           onConfirm={handleDeleteDraftConfirm}
           onCancel={() => setDeleteConfirmDraft(null)}
         />

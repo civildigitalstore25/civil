@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -22,6 +22,8 @@ import AdminPageToolbar, { adminButtonClass } from '../../components/admin/Admin
 import { downloadExcel, downloadJson, exportDateStamp } from '../../utils/adminExport';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import { ProductDetailsModal } from '../../components/admin/ProductDetailsModal';
+import { ProductTrashPanel } from '../../components/admin/ProductTrashPanel';
+import { productApi, type TrashedProduct } from '../../services/productApi';
 import { AdminProductLink } from '../../components/admin/AdminProductLink';
 import { useProducts } from '../../context/ProductContext';
 import type { Product } from '../../types/product';
@@ -31,6 +33,7 @@ export const AdminProductsPage: React.FC = () => {
   const navigate = useNavigate();
   const {
     products,
+    refreshProducts,
     deleteProduct,
     bulkDeleteProducts,
     bulkSetProductStatus,
@@ -67,6 +70,28 @@ export const AdminProductsPage: React.FC = () => {
     const timer = setTimeout(() => setBulkFeedback(null), 5000);
     return () => clearTimeout(timer);
   }, [bulkFeedback]);
+
+  // Trash view
+  const [showTrash, setShowTrash] = useState(false);
+  const [trashed, setTrashed] = useState<TrashedProduct[]>([]);
+  const [trashError, setTrashError] = useState('');
+
+  const loadTrash = useCallback(async () => {
+    try {
+      setTrashed(await productApi.listTrash());
+      setTrashError('');
+    } catch {
+      setTrashError('Could not load the trash. Please refresh the page.');
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadTrash();
+  }, [loadTrash]);
+
+  const handleTrashChanged = useCallback(async () => {
+    await Promise.all([loadTrash(), refreshProducts()]);
+  }, [loadTrash, refreshProducts]);
 
   // Products added in the selected period (Today / This week / This month / This year)
   const productsInRange = useMemo(
@@ -168,6 +193,7 @@ export const AdminProductsPage: React.FC = () => {
 
   // Reset page when filter or items-per-page changes
   const handleFilterChange = (setter: (val: any) => void, val: any) => {
+    setShowTrash(false);
     setter(val);
     setCurrentPage(1);
   };
@@ -216,21 +242,32 @@ export const AdminProductsPage: React.FC = () => {
     paginatedProducts.length > 0 &&
     paginatedProducts.every((p) => selectedProductIds.includes(p.id));
 
-  // Delete Actions
-  const handleSingleDeleteConfirm = () => {
-    if (singleDeleteProduct) {
-      deleteProduct(singleDeleteProduct.id);
-      setSelectedProductIds((prev) => prev.filter((id) => id !== singleDeleteProduct.id));
-      setSingleDeleteProduct(null);
+  // Move to trash
+  const handleSingleDeleteConfirm = async () => {
+    if (!singleDeleteProduct) return;
+    const { id, name } = singleDeleteProduct;
+    setSingleDeleteProduct(null);
+    const result = await deleteProduct(id);
+    if (!result.success) {
+      setBulkFeedback({ type: 'error', text: result.error || 'Could not move the product to trash.' });
+      return;
     }
+    setSelectedProductIds((prev) => prev.filter((item) => item !== id));
+    setBulkFeedback({ type: 'success', text: `"${name}" moved to trash.` });
+    void loadTrash();
   };
 
-  const handleBulkDeleteConfirm = () => {
-    if (selectedProductIds.length > 0) {
-      bulkDeleteProducts(selectedProductIds);
-      setSelectedProductIds([]);
-      setIsBulkDeleteModalOpen(false);
+  const handleBulkDeleteConfirm = async () => {
+    setIsBulkDeleteModalOpen(false);
+    if (selectedProductIds.length === 0) return;
+    const result = await bulkDeleteProducts(selectedProductIds);
+    if (!result.success) {
+      setBulkFeedback({ type: 'error', text: 'Could not move the products to trash. Please try again.' });
+      return;
     }
+    setBulkFeedback({ type: 'success', text: `${result.count} product(s) moved to trash.` });
+    setSelectedProductIds([]);
+    void loadTrash();
   };
 
   // Bulk status change (Active / Inactive) for every selected product
@@ -331,7 +368,7 @@ export const AdminProductsPage: React.FC = () => {
               type="button"
               onClick={() => handleFilterChange(setSelectedStatus, 'All Status')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                selectedStatus === 'All Status'
+                !showTrash && selectedStatus === 'All Status'
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
@@ -343,7 +380,7 @@ export const AdminProductsPage: React.FC = () => {
               type="button"
               onClick={() => handleFilterChange(setSelectedStatus, 'Active')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                selectedStatus === 'Active'
+                !showTrash && selectedStatus === 'Active'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
               }`}
@@ -355,7 +392,7 @@ export const AdminProductsPage: React.FC = () => {
               type="button"
               onClick={() => handleFilterChange(setSelectedStatus, 'Inactive')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                selectedStatus === 'Inactive'
+                !showTrash && selectedStatus === 'Inactive'
                   ? 'bg-slate-600 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
@@ -367,12 +404,25 @@ export const AdminProductsPage: React.FC = () => {
               type="button"
               onClick={() => handleFilterChange(setSelectedStatus, 'Draft')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                selectedStatus === 'Draft'
+                !showTrash && selectedStatus === 'Draft'
                   ? 'bg-purple-600 text-white shadow-xs'
                   : 'bg-purple-50 text-purple-800 hover:bg-purple-100'
               }`}
             >
               Drafts ({productStats.draft})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowTrash(true)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
+                showTrash
+                  ? 'bg-rose-600 text-white shadow-xs'
+                  : 'bg-rose-50 text-rose-800 hover:bg-rose-100'
+              }`}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Trash ({trashed.length})
             </button>
           </div>
 
@@ -407,6 +457,10 @@ export const AdminProductsPage: React.FC = () => {
           </div>
         </div>
 
+        {showTrash ? (
+          <ProductTrashPanel products={trashed} loadError={trashError} onChanged={handleTrashChanged} />
+        ) : (
+        <>
         {/* KPI / Summary Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Total Products Card */}
@@ -705,7 +759,7 @@ export const AdminProductsPage: React.FC = () => {
                 className="px-3.5 py-1.5 bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Bulk Delete</span>
+                <span>Move to Trash</span>
               </button>
               <button
                 type="button"
@@ -987,13 +1041,13 @@ export const AdminProductsPage: React.FC = () => {
                               <Edit className="w-3.5 h-3.5" />
                             </button>
 
-                            {/* Delete */}
+                            {/* Move to trash */}
                             <button
                               type="button"
                               onClick={() => setSingleDeleteProduct(product)}
                               className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors cursor-pointer"
-                              title="Delete Product"
-                              aria-label={`Delete ${product.name}`}
+                              title="Move to Trash"
+                              aria-label={`Move ${product.name} to trash`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1105,6 +1159,9 @@ export const AdminProductsPage: React.FC = () => {
           </div>
         </div>
 
+        </>
+        )}
+
         {/* Modals */}
         <ProductDetailsModal
           isOpen={isDetailsModalOpen}
@@ -1118,18 +1175,18 @@ export const AdminProductsPage: React.FC = () => {
 
         <ConfirmModal
           isOpen={!!singleDeleteProduct}
-          title="Delete Product"
-          message={`Are you sure you want to delete "${singleDeleteProduct?.name}"? This action will remove it permanently.`}
-          confirmText="Yes, Delete Product"
+          title="Move product to trash?"
+          message={`"${singleDeleteProduct?.name}" will be hidden from your store. You can restore it from Trash at any time.`}
+          confirmText="Move to Trash"
           onConfirm={handleSingleDeleteConfirm}
           onCancel={() => setSingleDeleteProduct(null)}
         />
 
         <ConfirmModal
           isOpen={isBulkDeleteModalOpen}
-          title="Bulk Delete Products"
-          message={`Are you sure you want to delete ${selectedProductIds.length} selected products? This action cannot be undone.`}
-          confirmText="Yes, Delete Selected"
+          title="Move selected products to trash?"
+          message={`${selectedProductIds.length} product(s) will be hidden from your store. You can restore them from Trash at any time.`}
+          confirmText="Move to Trash"
           onConfirm={handleBulkDeleteConfirm}
           onCancel={() => setIsBulkDeleteModalOpen(false)}
         />

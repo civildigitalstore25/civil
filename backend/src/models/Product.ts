@@ -30,7 +30,10 @@ export interface IProduct extends Document {
   isBestSeller: boolean;
   isNewArrival: boolean;
   isOutOfStock: boolean;
-  status: 'active' | 'inactive' | 'draft';
+  status: 'active' | 'inactive' | 'draft' | 'trash';
+  /** Status to go back to when the product is restored from the trash. */
+  statusBeforeTrash?: string;
+  trashedAt?: Date | null;
   shortDescription: string;
   longDescription: string;
   detailsDescription: string;
@@ -97,7 +100,9 @@ export const Product = model<IProduct>({
     isBestSeller: { type: 'boolean', default: false },
     isNewArrival: { type: 'boolean', default: false },
     isOutOfStock: { type: 'boolean', default: false },
-    status: { type: 'string', enum: ['active', 'inactive', 'draft'], default: 'active', index: true },
+    status: { type: 'string', enum: ['active', 'inactive', 'draft', 'trash'], default: 'active', index: true },
+    statusBeforeTrash: str,
+    trashedAt: { type: 'date' },
     shortDescription: { type: 'string', default: '', long: true },
     longDescription: { type: 'string', default: '', long: true },
     detailsDescription: { type: 'string', default: '', long: true },

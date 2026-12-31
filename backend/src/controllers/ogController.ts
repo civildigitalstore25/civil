@@ -44,7 +44,7 @@ export const productOpenGraph = async (req: Request, res: Response): Promise<voi
   if (!slug || SKIP.test(slug)) return sendAppShell(res);
   try {
     const product = await Product.findOne({ slug: slug.toLowerCase() });
-    if (!product?.name) return sendAppShell(res);
+    if (!product?.name || product.status === 'trash') return sendAppShell(res);
 
     const host = req.get('host') || 'civildigitalstore.com';
     const origin = `${req.protocol}://${host}`;

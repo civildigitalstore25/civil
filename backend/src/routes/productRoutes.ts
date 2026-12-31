@@ -9,6 +9,9 @@ import {
   deleteProduct,
   bulkDeleteProducts,
   bulkUpdateProductStatus,
+  getTrashedProducts,
+  restoreProducts,
+  deleteTrashedProduct,
   toggleBestSeller,
   toggleOutOfStock,
   incrementProductViewCount,
@@ -22,6 +25,7 @@ const router = Router();
 router.get('/', getProducts);
 router.get('/suggestions', getProductSuggestions);
 router.get('/slug/:slug', getProductBySlug);
+router.get('/trash', authenticate, authorizeRoles('admin', 'superadmin'), getTrashedProducts);
 router.post('/:id/increment-view', incrementProductViewCount);
 router.get('/:id/view-count', getProductViewCount);
 router.get('/:id', getProductById);
@@ -30,6 +34,8 @@ router.get('/:id', getProductById);
 router.post('/', authenticate, authorizeRoles('admin', 'superadmin'), createProduct);
 router.put('/:id', authenticate, authorizeRoles('admin', 'superadmin'), updateProduct);
 router.patch('/bulk-status', authenticate, authorizeRoles('admin', 'superadmin'), bulkUpdateProductStatus);
+router.patch('/trash/restore', authenticate, authorizeRoles('admin', 'superadmin'), restoreProducts);
+router.delete('/trash/:id', authenticate, authorizeRoles('admin', 'superadmin'), deleteTrashedProduct);
 router.delete('/bulk',authenticate, authorizeRoles('admin', 'superadmin'), bulkDeleteProducts);
 router.delete('/:id', authenticate, authorizeRoles('admin', 'superadmin'), deleteProduct);
 router.patch('/:id/toggle-bestseller', authenticate, authorizeRoles('admin', 'superadmin'), toggleBestSeller);

@@ -107,7 +107,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to delete product'
+        error: error instanceof Error ? error.message : 'Failed to move product to trash'
       };
     }
   }, []);
