@@ -1,12 +1,16 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import ProductCard from '../common/ProductCard';
+import ProductStrip from '../common/ProductStrip';
 import { useProducts } from '../../context/ProductContext';
 import { getNewArrivalProducts } from '../../utils/productSelectors';
 
+/** With fewer products than this, a plain grid shows them all, so nothing needs to scroll. */
+const MIN_ITEMS_TO_SCROLL = 5;
+
 export const NewArrivalsSection: React.FC = () => {
   const { products } = useProducts();
-  const newArrivals = getNewArrivalProducts(products);
+  const newArrivals = useMemo(() => getNewArrivalProducts(products).slice(0, 12), [products]);
 
   if (newArrivals.length === 0) return null;
 
@@ -22,7 +26,7 @@ export const NewArrivalsSection: React.FC = () => {
               <span>LATEST CATALOGUE RELEASES</span>
             </div>
             <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
-              Newly Arrived
+              New Products
             </h2>
             <p className="text-[11px] sm:text-sm text-slate-500 font-medium mt-1 line-clamp-2">
               Explore our latest civil digital packages and CAD/BIM additions
@@ -38,12 +42,15 @@ export const NewArrivalsSection: React.FC = () => {
           </Link>
         </div>
 
-        {/* Product Cards Grid - Fully Responsive */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-          {newArrivals.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {newArrivals.length >= MIN_ITEMS_TO_SCROLL ? (
+          <ProductStrip products={newArrivals} />
+        ) : (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+            {newArrivals.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
 
       </div>
     </section>

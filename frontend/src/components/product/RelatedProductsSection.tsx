@@ -2,46 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../../types/product';
 import ProductCard from '../common/ProductCard';
-import { useAutoScroll } from '../../hooks/useAutoScroll';
+import ProductStrip from '../common/ProductStrip';
 
 const MAX_ITEMS = 12;
 /** With fewer products than this, a plain grid shows them all, so nothing needs to scroll. */
 const MIN_ITEMS_TO_SCROLL = 5;
-/** Cards per half of the strip, so a short list still fills wide screens. */
-const MIN_ITEMS_PER_HALF = 8;
-
-/** Copies exist only for the seamless loop: clickable, but skipped by the keyboard. */
-const skipInTabOrder = (node: HTMLElement | null) => {
-  node?.querySelectorAll('a, button').forEach((control) => control.setAttribute('tabindex', '-1'));
-};
-
-/** One moving row of product cards; the row holds the list in two identical halves. */
-const RelatedProductsStrip: React.FC<{ products: Product[] }> = ({ products }) => {
-  const stripRef = useAutoScroll<HTMLDivElement>(true);
-  const copies = Math.ceil(MIN_ITEMS_PER_HALF / products.length) * 2;
-
-  return (
-    <div
-      ref={stripRef}
-      className="-my-3 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      <ul className="flex w-max">
-        {Array.from({ length: copies }, (_, copy) =>
-          products.map((prod) => (
-            <li
-              key={`${copy}-${prod.id}`}
-              ref={copy > 0 ? skipInTabOrder : undefined}
-              aria-hidden={copy > 0 || undefined}
-              className="mr-3 w-[160px] shrink-0 sm:mr-4 sm:w-[220px] md:mr-6 lg:w-[270px]"
-            >
-              <ProductCard product={prod} compact={true} />
-            </li>
-          )),
-        )}
-      </ul>
-    </div>
-  );
-};
 
 interface RelatedProductsSectionProps {
   currentProductId: string;
@@ -104,7 +69,7 @@ export const RelatedProductsSection: React.FC<RelatedProductsSectionProps> = ({
       </div>
 
       {related.length >= MIN_ITEMS_TO_SCROLL ? (
-        <RelatedProductsStrip key={currentProductId} products={related} />
+        <ProductStrip key={currentProductId} products={related} />
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
           {related.map((prod) => (

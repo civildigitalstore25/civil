@@ -37,14 +37,14 @@ export const HomePage = () => {
         <HomeBanners />
         <HeroSection />
 
+        {/* New Products */}
+        <NewArrivalsSection />
+
         {/* 2. All Category Icons Grid */}
         <SoftwareCollection />
 
         {/* 3. Best Sellers */}
         <BestSellersSection />
-
-        {/* 4. Newly Arrived */}
-        <NewArrivalsSection />
 
         {/* 5. Interactive Filterable Product Showcase (All Products, Best Sellers, Newly Arrived, AutoCAD, Revit, Excel Sheets, etc.) */}
         <HomeProductShowcase />

@@ -17,6 +17,7 @@ import ProductGridViewToggle, {
 import { useProducts } from '../context/ProductContext';
 import { useBackendBrands } from '../hooks/useBackendBrands';
 import { productApi } from '../services/productApi';
+import { getNewArrivalProducts } from '../utils/productSelectors';
 import type { CategoryDefinition } from '../data/categories';
 import type { FilterState, Product, ProductCategory, SoftwareCompatibility } from '../types/product';
 import { slugify } from '../utils/slugify';
@@ -158,6 +159,8 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
     }
   };
 
+  const newArrivalIds = useMemo(() => new Set(getNewArrivalProducts(products).map((p) => p.id)), [products]);
+
   // Filter & Sort Logic using server-side search results when searching, or catalog products
   const filteredProducts = useMemo(() => {
     const usingServerSearch = Boolean(filters.searchQuery.trim() && serverSearchResults !== null);
@@ -170,7 +173,7 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
       if (filterParam === 'best-seller' || filterParam === 'best-sellers') {
         if (!product.isBestSeller && product.badge !== 'Bestseller') return false;
       } else if (filterParam === 'new-arrivals' || filterParam === 'new-arrival') {
-        if (!product.isNewArrival && product.badge !== 'New') return false;
+        if (!newArrivalIds.has(product.id)) return false;
       }
 
       if (!usingServerSearch && brandParam) {
@@ -231,7 +234,7 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
       }
       return 0; // featured default order
     });
-  }, [products, serverSearchResults, filters, filterParam, brandParam, categoryParam]);
+  }, [products, serverSearchResults, filters, filterParam, brandParam, categoryParam, newArrivalIds]);
 
   const activeCategoryPill =
     filters.categories.length === 1 ? filters.categories[0] : 'All';

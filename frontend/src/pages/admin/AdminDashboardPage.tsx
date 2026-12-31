@@ -10,6 +10,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { orderService } from '../../services/orderService';
 import { downloadExcelSheets, downloadJson, exportDateStamp } from '../../utils/adminExport';
 import { dateRangeLabel, isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
+import { getNewArrivalProducts } from '../../utils/productSelectors';
 
 export const AdminDashboardPage: React.FC = () => {
   const { products: allProducts } = useProducts();
@@ -49,7 +50,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   const totalProducts = products.length;
   const bestSellerCount = products.filter((p) => (p.isBestSeller || p.badge === 'Bestseller') && p.status !== 'inactive').length;
-  const newArrivalCount = products.filter((p) => (p.isNewArrival || p.badge === 'New') && p.status !== 'inactive').length;
+  const newArrivalCount = getNewArrivalProducts(products).length;
   const totalCategories = categories.length;
   const totalOrders = orders.length;
   const totalUsers = users.length;

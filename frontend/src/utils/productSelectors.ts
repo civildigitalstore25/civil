@@ -1,6 +1,9 @@
 import type { Product } from '../types/product';
 import type { CategoryDefinition } from '../data/categories';
 
+/** How many of the latest products count as new arrivals. */
+const NEW_ARRIVAL_COUNT = 12;
+
 /**
  * Filter and sort Best Seller products.
  * Criteria: product.isBestSeller === true AND product.status !== 'inactive'
@@ -19,17 +22,14 @@ export const getBestSellerProducts = (products: Product[]): Product[] => {
 
 /**
  * Filter and sort Newly Arrived products.
- * Criteria: product.isNewArrival === true AND product.status !== 'inactive'
+ * Criteria: the most recently added active products, plus any marked as new (isNewArrival or the 'New' badge).
+ * Every result is returned with isNewArrival set, so cards show the NEW badge.
  * Sorting: createdAt DESC (newest first)
  */
 export const getNewArrivalProducts = (products: Product[]): Product[] => {
-  return products
-    .filter((p) => (p.isNewArrival === true || p.badge === 'New') && p.status !== 'inactive' && p.status !== 'draft')
-    .sort((a, b) => {
-      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return dateB - dateA;
-    });
+  return getLatestProducts(products, products.length)
+    .filter((p, index) => index < NEW_ARRIVAL_COUNT || p.isNewArrival === true || p.badge === 'New')
+    .map((p) => ({ ...p, isNewArrival: true }));
 };
 
 /**
