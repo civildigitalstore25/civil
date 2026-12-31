@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useLocation } from 'react-router-dom';
+import { Navigate, useParams, useLocation } from 'react-router-dom';
 import ProductListingPage from '../pages/ProductListingPage';
 import ProductDetailsPage from '../pages/ProductDetailsPage';
 import NotFoundPage from '../pages/NotFoundPage';
 import { useCategories } from '../context/CategoryContext';
 import { useProducts } from '../context/ProductContext';
+import { useBackendBrands } from '../hooks/useBackendBrands';
+import { categoryPath } from '../utils/categoryPath';
 import { productApi } from '../services/productApi';
 import AnnouncementBar from '../components/layout/AnnouncementBar';
 import Header from '../components/layout/Header';
@@ -23,6 +25,35 @@ const StatusLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     <Footer />
   </div>
 );
+
+/** Slugs used by older category links (footer, search bar) that differ from the store's category slugs. */
+const OLD_CATEGORY_SLUGS: Record<string, string> = {
+  'autocad-software': 'autocad',
+  'excel-sheets': 'excel-sheet-files',
+  ebooks: 'ebook',
+  'ms-office': 'microsoft',
+};
+
+/** Send category and brand slugs such as /autocad/ to their category page. */
+const CategoryRedirect: React.FC<{ slug: string }> = ({ slug }) => {
+  const { brands, loading } = useBackendBrands();
+  const target = OLD_CATEGORY_SLUGS[slug] || slug;
+
+  if (loading) {
+    return (
+      <StatusLayout>
+        <p role="status" className="text-xs text-slate-500">Loading...</p>
+      </StatusLayout>
+    );
+  }
+
+  const exists = brands.some(
+    (brand) =>
+      brand.slug.toLowerCase() === target ||
+      brand.categories.some((category) => category.slug.toLowerCase() === target),
+  );
+  return exists ? <Navigate to={categoryPath(target)} replace /> : <NotFoundPage />;
+};
 
 type LookupState =
   | { status: 'loading' }
@@ -90,7 +121,7 @@ const ProductSlugLookup: React.FC<{ slug: string }> = ({ slug }) => {
     );
   }
 
-  return <NotFoundPage />;
+  return <CategoryRedirect slug={slug} />;
 };
 
 export const SlugResolver: React.FC = () => {
@@ -115,9 +146,11 @@ export const SlugResolver: React.FC = () => {
   }
 
   // 1. Check if slug corresponds to a category (e.g. "autocad-software", "revit", "excel-sheets", etc.)
-  const categoryDef = getCategoryBySlug(normalizedSlug);
-  if (categoryDef) {
-    return <ProductListingPage categoryDef={categoryDef} />;
+  if (normalizedSlug === 'softwares') {
+    return <Navigate to="/products" replace />;
+  }
+  if (getCategoryBySlug(normalizedSlug)) {
+    return <CategoryRedirect slug={normalizedSlug} />;
   }
 
   // 2. Check if slug corresponds to a product (e.g. "autocad-2007", "autodesk-revit-2014", etc.)

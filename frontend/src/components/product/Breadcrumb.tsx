@@ -2,20 +2,16 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 interface BreadcrumbProps {
-  category: string;
+  /** The category (or brand) listing this product belongs to. */
+  parent: { label: string; to: string };
   title: string;
-  categorySlug?: string;
-  productSlug?: string;
 }
 
 export const Breadcrumb: React.FC<BreadcrumbProps> = ({
-  category,
+  parent,
   title,
-  categorySlug,
-  productSlug: _productSlug,
 }) => {
   const navigate = useNavigate();
-  const categoryPath = categorySlug ? `/${categorySlug}/` : '/products';
 
   const handleBack = () => {
     if (window.history.length > 2) {
@@ -34,8 +30,8 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
             Home
           </Link>
           <span>&gt;</span>
-          <Link to={categoryPath} className="hover:text-[#F5A623] transition-colors truncate max-w-[40vw] sm:max-w-none">
-            {category || 'Softwares'}
+          <Link to={parent.to} className="hover:text-[#F5A623] transition-colors truncate max-w-[40vw] sm:max-w-none">
+            {parent.label}
           </Link>
           <span className="hidden sm:inline">&gt;</span>
           <span className="hidden sm:inline text-slate-900 truncate max-w-md font-bold">

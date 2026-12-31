@@ -91,6 +91,7 @@ function App() {
                   <Route path="/blog" element={<BlogListPage />} />
                   <Route path="/blog/:slug" element={<BlogPostPage />} />
                   <Route path="/products" element={<ProductListingPage />} />
+                  <Route path="/category/:categorySlug" element={<ProductListingPage />} />
 
                   {/* User Protected Routes */}
                   <Route

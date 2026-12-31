@@ -19,6 +19,7 @@ import WhatsAppButton from '../components/common/WhatsAppButton';
 import { useProducts } from '../context/ProductContext';
 import { useProductViewTracking } from '../hooks/useProductViewTracking';
 import { trackViewContent } from '../utils/storeAnalytics';
+import { getProductListingLink } from '../utils/categoryPath';
 import { buildAccessPlans } from '../utils/productDisplay';
 import type { Product } from '../types/product';
 import type { ReviewSummary } from '../types/review';
@@ -173,10 +174,8 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
 
       {/* Breadcrumb */}
       <Breadcrumb
-        category={product.category}
+        parent={getProductListingLink(product)}
         title={product.name}
-        categorySlug={product.categorySlug}
-        productSlug={product.slug}
       />
 
       {/* Main Content Area */}

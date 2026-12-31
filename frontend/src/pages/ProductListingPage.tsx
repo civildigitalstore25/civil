@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AnnouncementBar from '../components/layout/AnnouncementBar';
 import Header from '../components/layout/Header';
 import Navbar from '../components/layout/Navbar';
@@ -18,9 +19,10 @@ import { useProducts } from '../context/ProductContext';
 import { useBackendBrands } from '../hooks/useBackendBrands';
 import { productApi } from '../services/productApi';
 import { getNewArrivalProducts } from '../utils/productSelectors';
-import type { CategoryDefinition } from '../data/categories';
-import type { FilterState, Product, ProductCategory, SoftwareCompatibility } from '../types/product';
+import type { FilterState, Product, ProductCategory } from '../types/product';
+import { categoryPath } from '../utils/categoryPath';
 import { slugify } from '../utils/slugify';
+import NotFoundPage from './NotFoundPage';
 
 const INITIAL_FILTERS: FilterState = {
   categories: [],
@@ -41,49 +43,40 @@ const CATEGORY_PILLS: { label: string; value: ProductCategory | 'All' }[] = [
   { label: 'Projects', value: 'Projects' }
 ];
 
-interface ProductListingPageProps {
-  categoryDef?: CategoryDefinition;
-}
-
-export const ProductListingPage: React.FC<ProductListingPageProps> = ({ categoryDef }) => {
-  const { products } = useProducts();
-  const { brands } = useBackendBrands();
+export const ProductListingPage: React.FC = () => {
+  const { products, loading: productsLoading } = useProducts();
+  const { brands, loading: brandsLoading } = useBackendBrands();
+  const routeSlug = (useParams<{ categorySlug?: string }>().categorySlug || '').trim().toLowerCase();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const filterParam = searchParams.get('filter')?.toLowerCase();
-  const brandParam = (searchParams.get('brand') || '').trim().toLowerCase();
-  const categoryParam = (searchParams.get('category') || '').trim().toLowerCase();
+  // /category/:slug holds a category, or a whole brand for products that have no category.
+  const routeIsBrand = Boolean(routeSlug) && brands.some((brand) => brand.slug.toLowerCase() === routeSlug);
+  const brandParam = routeIsBrand ? routeSlug : (searchParams.get('brand') || '').trim().toLowerCase();
+  const categoryParam = routeIsBrand ? '' : routeSlug || (searchParams.get('category') || '').trim().toLowerCase();
   const searchParam = (searchParams.get('search') || searchParams.get('q') || '').trim();
   const selectedBrand = brands.find((brand) => brand.slug.toLowerCase() === brandParam);
   const selectedCategory = (selectedBrand?.categories ?? brands.flatMap((brand) => brand.categories)).find(
     (category) => category.slug.toLowerCase() === categoryParam,
   );
 
+  // A product can still use a category that was removed from the brand list, so fall back to its name.
+  const routeName = routeSlug
+    ? selectedCategory?.name ||
+      selectedBrand?.name ||
+      products.find((p) => p.category && (p.categorySlug || slugify(p.category)).toLowerCase() === routeSlug)?.category
+    : undefined;
+  const listingName = selectedCategory?.name || selectedBrand?.name || routeName;
+
   const [serverSearchResults, setServerSearchResults] = useState<Product[] | null>(null);
   const [isSearchingServer, setIsSearchingServer] = useState(false);
 
-  const [filters, setFilters] = useState<FilterState>(() => {
-    if (!categoryDef) return { ...INITIAL_FILTERS, searchQuery: searchParam };
-    if (categoryDef.filterType === 'software') {
-      return { ...INITIAL_FILTERS, searchQuery: searchParam, software: [categoryDef.filterValue as SoftwareCompatibility] };
-    }
-    if (categoryDef.filterType === 'category') {
-      return { ...INITIAL_FILTERS, searchQuery: searchParam, categories: [categoryDef.filterValue as ProductCategory] };
-    }
-    return { ...INITIAL_FILTERS, searchQuery: searchParam };
-  });
+  const [filters, setFilters] = useState<FilterState>({ ...INITIAL_FILTERS, searchQuery: searchParam });
 
+  // Start clean on each listing, so filters from one category do not hide products in the next.
   useEffect(() => {
-    if (categoryDef) {
-      if (categoryDef.filterType === 'software') {
-        setFilters({ ...INITIAL_FILTERS, searchQuery: searchParam, software: [categoryDef.filterValue as SoftwareCompatibility] });
-      } else if (categoryDef.filterType === 'category') {
-        setFilters({ ...INITIAL_FILTERS, searchQuery: searchParam, categories: [categoryDef.filterValue as ProductCategory] });
-      }
-    } else {
-      setFilters({ ...INITIAL_FILTERS, searchQuery: searchParam });
-    }
-  }, [categoryDef, searchParam]);
+    setFilters({ ...INITIAL_FILTERS, searchQuery: searchParam });
+  }, [routeSlug, searchParam]);
 
   // Execute search filtering server-side when a search query is active
   useEffect(() => {
@@ -239,8 +232,17 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
   const activeCategoryPill =
     filters.categories.length === 1 ? filters.categories[0] : 'All';
 
+  if (routeSlug && !routeName && !productsLoading && !brandsLoading) return <NotFoundPage />;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-[#F5A623] selection:text-white">
+      {routeName && (
+        <Helmet>
+          <title>{`${routeName} | Civil DigitalStore`}</title>
+          <meta name="description" content={`Browse ${routeName} products at Civil DigitalStore with instant digital delivery.`} />
+          <link rel="canonical" href={`${window.location.origin}${categoryPath(routeSlug)}`} />
+        </Helmet>
+      )}
       {/* Sticky Header */}
       <header className="sticky top-0 z-50 w-full shadow-sm">
         <AnnouncementBar />
@@ -255,12 +257,12 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
           <nav className="flex items-center space-x-2 text-xs font-semibold text-slate-500">
             <Link to="/" className="hover:text-[#F5A623] transition-colors">Home</Link>
             <span>/</span>
-            {categoryDef || selectedCategory || selectedBrand ? (
+            {listingName ? (
               <>
                 <Link to="/products" className="hover:text-[#F5A623] transition-colors">Products</Link>
                 <span>/</span>
                 <span className="text-[#F5A623] font-bold">
-                  {categoryDef?.name || selectedCategory?.name || selectedBrand?.name}
+                  {listingName}
                 </span>
               </>
             ) : (
@@ -273,12 +275,12 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
               <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                 {filters.searchQuery.trim()
                   ? `Search: "${filters.searchQuery.trim()}"`
-                  : categoryDef
-                  ? `${categoryDef.name} Digital Bundles`
                   : selectedCategory
                   ? selectedCategory.name
                   : selectedBrand
                   ? selectedBrand.name
+                  : routeName
+                  ? routeName
                   : filterParam === 'best-seller' || filterParam === 'best-sellers'
                   ? 'Best Sellers Collection'
                   : filterParam === 'new-arrivals' || filterParam === 'new-arrival'
@@ -290,12 +292,12 @@ export const ProductListingPage: React.FC<ProductListingPageProps> = ({ category
                   ? isSearchingServer
                     ? 'Searching catalog on server...'
                     : `Showing ${filteredProducts.length} matching product${filteredProducts.length === 1 ? '' : 's'}.`
-                  : categoryDef
-                  ? categoryDef.description
                   : selectedCategory
                   ? `Products in ${selectedBrand ? `${selectedBrand.name} / ` : ''}${selectedCategory.name}.`
                   : selectedBrand
                   ? `Products published under ${selectedBrand.name}.`
+                  : routeName
+                  ? `Products in ${routeName}.`
                   : filterParam === 'best-seller' || filterParam === 'best-sellers'
                   ? 'Top-rated digital software packages and CAD/BIM libraries trusted by engineers.'
                   : filterParam === 'new-arrivals' || filterParam === 'new-arrival'
