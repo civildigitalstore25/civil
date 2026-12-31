@@ -1,12 +1,8 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import ProductCard from '../common/ProductCard';
-import ProductStrip from '../common/ProductStrip';
 import { useProducts } from '../../context/ProductContext';
 import { getNewArrivalProducts } from '../../utils/productSelectors';
-
-/** With fewer products than this, a plain grid shows them all, so nothing needs to scroll. */
-const MIN_ITEMS_TO_SCROLL = 5;
 
 export const NewArrivalsSection: React.FC = () => {
   const { products } = useProducts();
@@ -42,15 +38,15 @@ export const NewArrivalsSection: React.FC = () => {
           </Link>
         </div>
 
-        {newArrivals.length >= MIN_ITEMS_TO_SCROLL ? (
-          <ProductStrip products={newArrivals} />
-        ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-            {newArrivals.map((product) => (
-              <ProductCard key={product.id} product={product} />
+        {/* Newest product large, the next ones in a grid beside it */}
+        <div className="grid gap-3 sm:gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <ProductCard product={newArrivals[0]} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+            {newArrivals.slice(1, 7).map((product) => (
+              <ProductCard key={product.id} product={product} compact />
             ))}
           </div>
-        )}
+        </div>
 
       </div>
     </section>
