@@ -232,14 +232,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, compact = fal
         <button
           type="button"
           onClick={handleAddToCart}
-          className={`flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg text-white shadow-sm transition-all duration-200 ${
+          className={`flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg font-bold transition-colors duration-200 ${
             compact
               ? 'py-1.5 sm:py-2 text-[11px] sm:text-xs'
-              : 'py-1.5 sm:py-2.5 text-[11px] sm:text-sm sm:rounded-xl sm:shadow-md sm:hover:-translate-y-0.5'
+              : 'py-1.5 sm:py-2.5 text-[11px] sm:text-sm '
           } ${
             isAdded
-              ? 'bg-emerald-600 shadow-emerald-600/20 hover:bg-emerald-700'
-              : 'bg-gradient-to-r from-[#F5A623] to-[#FFAA00] shadow-amber-500/20 hover:from-[#FFAA00] hover:to-[#F5A623]'
+              ? 'bg-emerald-700 text-white hover:bg-emerald-800'
+              : 'bg-[#FFB81C] text-[#0D1B2A] hover:bg-[#F5A623]'
           }`}
         >
           <svg className="hidden h-4 w-4 fill-current sm:block" viewBox="0 0 24 24">

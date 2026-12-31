@@ -6,6 +6,7 @@ import { useBackendBrands } from '../../hooks/useBackendBrands';
 import { productMatchesCatalog } from '../../utils/catalogMatch';
 import { slugify } from '../../utils/slugify';
 import ProductCard from '../common/ProductCard';
+import HomeSectionHeading from './HomeSectionHeading';
 import type { BrandRecord } from '../../services/brandApi';
 
 import excelLogo from '../../assets/logos/excel.svg';
@@ -165,10 +166,9 @@ export const SoftwareCollection: React.FC = () => {
 
   return (
     <section id="softwares" className="w-full bg-white text-slate-900 py-8 sm:py-10 md:py-16 border-b border-slate-200">
-      <div className="w-[94%] sm:w-[92%] max-w-[1540px] mx-auto">
-        <div className="text-center pb-5 sm:pb-6 md:pb-10">
-          <h2 className="text-xl sm:text-3xl md:text-4xl font-bold text-slate-950">Shop by Brand</h2>
-          <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-slate-500">Pick a brand, then open one of its categories.</p>
+      <div className="w-[92%] max-w-[1320px] mx-auto">
+        <div className="pb-5 sm:pb-6 md:pb-8">
+          <HomeSectionHeading title="Shop by brand" description="Pick a brand, then open one of its categories." />
         </div>
 
         {loading && <div className="h-24 rounded-2xl bg-slate-100 animate-pulse" />}
@@ -215,7 +215,7 @@ export const SoftwareCollection: React.FC = () => {
                 </div>
               </div>
 
-              <div className="hidden sm:flex sm:flex-wrap sm:justify-center gap-2 md:gap-6">
+              <div className="hidden sm:flex sm:flex-wrap sm:justify-center gap-2 lg:flex-nowrap lg:justify-between">
                 {brands.map((brand) => {
                   const mark = brandMark(brand.slug);
                   const label = mark.label || brand.name;
@@ -225,7 +225,7 @@ export const SoftwareCollection: React.FC = () => {
                       key={brand._id}
                       type="button"
                       onClick={() => selectBrand(brand)}
-                      className="relative flex min-w-[88px] md:min-w-[120px] flex-col items-center justify-center px-2 md:px-4 py-3 md:py-4 text-sm md:text-base font-semibold transition-all duration-300 hover:scale-105"
+                      className="relative flex min-w-[88px] flex-col items-center justify-center px-2 md:px-4 py-3 md:py-4 text-sm md:text-base font-semibold transition-all duration-300 hover:scale-105"
                       style={{ color: isActive ? '#0068ff' : '#0f172a' }}
                     >
                       <BrandTile3D mark={mark} label={label} active={isActive} />
@@ -305,8 +305,10 @@ export const SoftwareCollection: React.FC = () => {
               </div>
             ) : (
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-6">
-                {visibleProducts.slice(0, 10).map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                {visibleProducts.slice(0, 10).map((product, index) => (
+                  <div key={product.id} className={index < 4 ? '' : 'hidden sm:block'}>
+                    <ProductCard product={product} />
+                  </div>
                 ))}
               </div>
             )}

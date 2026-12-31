@@ -31,25 +31,6 @@ export const Footer: React.FC = () => {
               India's largest digital marketplace for civil engineering software, CAD templates, 3D elevation designs, estimation sheets, and eBooks. Instant download, lifetime access.
             </p>
 
-            {/* Statistics Cards (2x2 Grid) */}
-            <div className="grid grid-cols-4 gap-2 sm:gap-3 sm:pt-2">
-              <div className="bg-[#162235] border border-slate-800 rounded-xl px-1 py-2 sm:p-3 text-center space-y-0.5">
-                <div className="text-base sm:text-lg font-extrabold text-[#F5A623]">10K+</div>
-                <div className="text-[10px] sm:text-[11px] font-medium text-slate-400 truncate">Products</div>
-              </div>
-              <div className="bg-[#162235] border border-slate-800 rounded-xl px-1 py-2 sm:p-3 text-center space-y-0.5">
-                <div className="text-base sm:text-lg font-extrabold text-[#F5A623]">50K+</div>
-                <div className="text-[10px] sm:text-[11px] font-medium text-slate-400 truncate">Downloads</div>
-              </div>
-              <div className="bg-[#162235] border border-slate-800 rounded-xl px-1 py-2 sm:p-3 text-center space-y-0.5">
-                <div className="text-base sm:text-lg font-extrabold text-[#F5A623]">4.9★</div>
-                <div className="text-[10px] sm:text-[11px] font-medium text-slate-400 truncate">Avg Rating</div>
-              </div>
-              <div className="bg-[#162235] border border-slate-800 rounded-xl px-1 py-2 sm:p-3 text-center space-y-0.5">
-                <div className="text-base sm:text-lg font-extrabold text-[#F5A623]">24/7</div>
-                <div className="text-[10px] sm:text-[11px] font-medium text-slate-400 truncate">Support</div>
-              </div>
-            </div>
 
             {/* Social Media Links in Official Brand Colors */}
             <div className="sm:pt-2 space-y-2.5">
@@ -237,7 +218,7 @@ export const Footer: React.FC = () => {
               <span className="bg-[#162235] px-2.5 py-1 rounded text-[10px] font-bold border border-slate-800">VISA</span>
               <span className="bg-[#162235] px-2.5 py-1 rounded text-[10px] font-bold border border-slate-800">MasterCard</span>
               <span className="bg-[#162235] px-2.5 py-1 rounded text-[10px] font-bold border border-slate-800">UPI</span>
-              <span className="bg-[#162235] px-2.5 py-1 rounded text-[10px] font-bold border border-slate-800">Razorpay</span>
+              <span className="bg-[#162235] px-2.5 py-1 rounded text-[10px] font-bold border border-slate-800">PhonePe</span>
             </div>
           </div>
         </div>

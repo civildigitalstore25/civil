@@ -4,6 +4,7 @@ import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import HeroSection from '../components/home/HeroSection';
 import NewProductsTicker from '../components/home/NewProductsTicker';
+import EstimateKitSection from '../components/home/EstimateKitSection';
 import HomeBanners from '../components/home/HomeBanners';
 import SoftwareCollection from '../components/home/SoftwareCollection';
 import BestSellersSection from '../components/home/BestSellersSection';
@@ -39,6 +40,9 @@ export const HomePage = () => {
 
         {/* New Products */}
         <NewArrivalsSection />
+
+        {/* Slab calculator and the estimating sheets */}
+        <EstimateKitSection />
 
         {/* 2. All Category Icons Grid */}
         <SoftwareCollection />
