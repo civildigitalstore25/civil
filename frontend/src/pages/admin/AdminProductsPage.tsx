@@ -22,6 +22,7 @@ import AdminPageToolbar, { adminButtonClass } from '../../components/admin/Admin
 import { downloadExcel, downloadJson, exportDateStamp } from '../../utils/adminExport';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import { ProductDetailsModal } from '../../components/admin/ProductDetailsModal';
+import { AdminProductLink } from '../../components/admin/AdminProductLink';
 import { useProducts } from '../../context/ProductContext';
 import type { Product } from '../../types/product';
 import { isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
@@ -819,6 +820,8 @@ export const AdminProductsPage: React.FC = () => {
                                   <span className="text-[11px] text-slate-400">No reviews</span>
                                 )}
                               </div>
+
+                              <AdminProductLink product={product} />
                             </div>
                           </div>
                         </td>
