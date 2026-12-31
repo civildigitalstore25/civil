@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import AnnouncementBar from '../components/layout/AnnouncementBar';
@@ -11,6 +11,7 @@ import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/authService';
 import { paymentService } from '../services/paymentService';
 import CouponCard from '../components/cart/CouponCard';
+import { trackInitiateCheckout } from '../utils/storeAnalytics';
 import posthog, { isPostHogEnabled } from '../posthog';
 import { posthogLog } from '../posthogLogs';
 
@@ -60,11 +61,21 @@ export const CheckoutPage: React.FC = () => {
     };
   }, [logout]);
 
+  const isGuest = !isAuthenticated || !sessionValid;
+
+  // Once per visit, when the customer can really see the checkout form (not on the sign-in redirect).
+  const checkoutTracked = useRef(false);
+  const checkoutVisible = sessionChecked && (!isGuest || guestRequested) && cartItems.length > 0;
+  useEffect(() => {
+    if (!checkoutVisible || checkoutTracked.current) return;
+    checkoutTracked.current = true;
+    trackInitiateCheckout(cartItems, summary.totalPayable);
+  }, [checkoutVisible, cartItems, summary.totalPayable]);
+
   if (!sessionChecked) {
     return null;
   }
 
-  const isGuest = !isAuthenticated || !sessionValid;
   if (isGuest && !guestRequested) {
     return <Navigate to="/login" state={{ from: { pathname: '/checkout', search: '' } }} replace />;
   }

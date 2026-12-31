@@ -6,6 +6,7 @@ import { couponService } from '../services/couponService';
 import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../hooks/useAuth';
 import { isScheduleActive } from '../utils/productDisplay';
+import { trackAddToCart } from '../utils/storeAnalytics';
 import posthog, { isPostHogEnabled } from '../posthog';
 
 type AddToCartProduct = Product & {
@@ -176,6 +177,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         already_in_cart: Boolean(existingItem),
       });
     }
+
+    trackAddToCart({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      quantity,
+      category: product.category,
+      brand: product.brand || product.company,
+    });
 
     setCartItems((prevItems) => {
       const existingIndex = prevItems.findIndex((item) => item.productId === product.id || item.id === product.id);

@@ -35,6 +35,8 @@ export interface PaymentStatusOrder {
   customerName?: string;
   customerEmail: string;
   totalAmount: number;
+  gst?: number;
+  couponCode?: string;
   status: 'Pending' | 'Processing' | 'Completed' | 'Cancelled';
   paymentStatus: 'Paid' | 'Pending' | 'Failed';
   items: Array<{ productId: string; title: string; quantity: number; price: number; image?: string; hasDownload?: boolean }>;

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { Pencil, ExternalLink, CheckCircle2, X } from 'lucide-react';
 import { ProductFormModal } from '../components/admin/ProductFormModal';
@@ -18,6 +18,8 @@ import ProductMediaSections from '../components/product/ProductMediaSections';
 import WhatsAppButton from '../components/common/WhatsAppButton';
 import { useProducts } from '../context/ProductContext';
 import { useProductViewTracking } from '../hooks/useProductViewTracking';
+import { trackViewContent } from '../utils/storeAnalytics';
+import { buildAccessPlans } from '../utils/productDisplay';
 import type { Product } from '../types/product';
 import type { ReviewSummary } from '../types/review';
 import { reviewApi } from '../services/reviewApi';
@@ -42,6 +44,22 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
   const product = propProduct || (searchSlug ? getProductBySlug(searchSlug) : undefined);
   const productId = product?.id || '';
   const { totalViews } = useProductViewTracking(productId || undefined);
+
+  // One view per product opened; later refreshes of the same product data do not count again.
+  const viewTrackedRef = useRef('');
+  useEffect(() => {
+    if (!product || viewTrackedRef.current === product.id) return;
+    viewTrackedRef.current = product.id;
+    trackViewContent({
+      id: product.id,
+      name: product.name,
+      // The plan preselected on the page.
+      price: buildAccessPlans(product)[0]?.priceINR ?? product.price,
+      quantity: 1,
+      category: product.category,
+      brand: product.brand || product.company,
+    });
+  }, [product]);
 
   // Live rating from approved reviews so the header stars always match the Reviews tab.
   const [summaryState, setSummaryState] = useState<{ productId: string; summary: ReviewSummary } | null>(null);

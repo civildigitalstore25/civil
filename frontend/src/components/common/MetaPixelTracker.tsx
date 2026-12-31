@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 declare global {
   interface Window {
     fbq?: (...args: unknown[]) => void;
+    gtag?: (...args: unknown[]) => void;
   }
 }
 

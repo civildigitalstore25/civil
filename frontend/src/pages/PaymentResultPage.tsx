@@ -9,6 +9,7 @@ import { paymentService, type PaymentStatusOrder } from '../services/paymentServ
 import { orderService } from '../services/orderService';
 import { guestOrderTokens } from '../services/guestOrderTokens';
 import { useAuth } from '../hooks/useAuth';
+import { trackPurchase } from '../utils/storeAnalytics';
 import posthog, { isPostHogEnabled } from '../posthog';
 import { posthogLog } from '../posthogLogs';
 
@@ -48,6 +49,7 @@ export const PaymentResultPage: React.FC = () => {
         setChecks(attempt);
         if (latest.paymentStatus === 'Paid' && !clearedRef.current) {
           clearedRef.current = true;
+          trackPurchase(latest);
           const itemCount = latest.items?.length ?? 0;
           const analyticsKey = `posthog_order_completed_${merchantOrderId}`;
           let shouldCaptureAnalytics = true;
