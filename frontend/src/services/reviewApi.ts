@@ -107,10 +107,11 @@ const enc = encodeURIComponent;
 export const reviewApi = {
   getProductReviews(
     productId: string,
-    params: { page?: number; limit?: number; sort?: ReviewSort; rating?: number } = {},
+    params: { page?: number; limit?: number; sort?: ReviewSort; rating?: number; verifiedOnly?: boolean } = {},
   ) {
+    const { verifiedOnly, ...rest } = params;
     return call<{ reviews: PublicReview[]; summary: ReviewSummary; pagination: ReviewPagination }>(
-      `/reviews/product/${enc(productId)}${qs({ ...params, rating: params.rating || undefined })}`,
+      `/reviews/product/${enc(productId)}${qs({ ...rest, rating: rest.rating || undefined, verified: verifiedOnly ? 1 : undefined })}`,
     );
   },
 

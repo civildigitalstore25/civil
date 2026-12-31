@@ -38,6 +38,8 @@ export const HomeReviewsSection: React.FC = () => {
   }, [reviews]);
 
   if (reviews.length === 0) return null;
+  // Only call the section verified when every review in it comes from a verified buyer.
+  const allVerified = reviews.every((review) => review.verifiedPurchase);
 
   return (
     <section className="w-full bg-white text-slate-900 py-10 sm:py-16 md:py-24 border-t border-slate-200">
@@ -47,7 +49,7 @@ export const HomeReviewsSection: React.FC = () => {
         <div className="text-center space-y-2 sm:space-y-3">
           <div className="flex items-center justify-center gap-2 text-[#D97706] text-[10px] sm:text-xs font-extrabold uppercase tracking-wider">
             <span>💬</span>
-            <span>VERIFIED FEEDBACK</span>
+            <span>{allVerified ? 'VERIFIED BUYER REVIEWS' : 'CUSTOMER REVIEWS'}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[40px] font-extrabold text-slate-900 tracking-tight">
             What Our Customers Say

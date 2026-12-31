@@ -36,9 +36,12 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({ review, highlight = fals
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <h5 className="truncate text-sm font-bold text-slate-900 sm:text-base">{review.displayName}</h5>
               {review.verifiedPurchase && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                <span
+                  title="This customer has a completed order for this product on Civil DigitalStore."
+                  className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700"
+                >
                   <BadgeCheck className="h-3 w-3" />
-                  Verified Purchase
+                  Verified Buyer
                 </span>
               )}
             </div>

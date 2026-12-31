@@ -68,6 +68,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
   const [filteredTotal, setFilteredTotal] = useState(0);
   const [sort, setSort] = useState<ReviewSort>('newest');
   const [ratingFilter, setRatingFilter] = useState(0);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [listLoading, setListLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [listError, setListError] = useState('');
@@ -100,6 +101,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
         limit: PAGE_SIZE,
         sort,
         rating: ratingFilter || undefined,
+        verifiedOnly,
       });
       if (requestId !== listRequest.current) return; // a newer request (filter change) superseded this one
       setListLoading(false);
@@ -116,7 +118,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
       setHasMore(result.pagination.hasMore);
       setFilteredTotal(result.pagination.total);
     },
-    [productId, sort, ratingFilter, showToast],
+    [productId, sort, ratingFilter, verifiedOnly, showToast],
   );
 
   const userId = currentUser?.id || '';
@@ -349,6 +351,8 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
   };
 
   const total = summary.totalReviews;
+  const verifiedTotal = summary.verifiedReviews ?? 0;
+  const filtered = Boolean(ratingFilter) || verifiedOnly;
   const visibleReviews = mine?.status === 'approved' ? reviews.filter((r) => r.id !== mine.id) : reviews;
 
   /* ------------------------------------------------------------ pieces */
@@ -365,6 +369,12 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
               {total ? `${summary.averageRating.toFixed(1)} out of 5 \u00b7 ` : ''}
               {total} customer rating{total === 1 ? '' : 's'}
             </p>
+            {verifiedTotal > 0 && (
+              <p className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                <BadgeCheck className="h-3.5 w-3.5" />
+                {verifiedTotal} from verified buyer{verifiedTotal === 1 ? '' : 's'}
+              </p>
+            )}
           </div>
         </div>
 
@@ -499,7 +509,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
         <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2 text-xs font-semibold text-emerald-900">
             <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0" />
-            You purchased this product. Your review will carry a Verified Purchase badge.
+            You purchased this product. Your review will carry a Verified Buyer badge.
           </p>
           <button
             type="button"
@@ -575,7 +585,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
           ) : (
             <>
               Reviews are checked by our team before they appear publicly.
-              {hasPurchased && <span className="font-semibold text-emerald-700"> Your review will show a Verified Purchase badge.</span>}
+              {hasPurchased && <span className="font-semibold text-emerald-700"> Your review will show a Verified Buyer badge.</span>}
             </>
           )
         }
@@ -622,11 +632,11 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
     }
 
     if (!visibleReviews.length) {
-      if (ratingFilter && total) {
+      if (filtered && total) {
         return (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-            <p className="text-sm text-slate-600">No {ratingFilter}-star reviews yet.</p>
-            <button type="button" onClick={() => setRatingFilter(0)} className="mt-2 text-xs font-bold text-[#D97706] hover:underline">
+            <p className="text-sm text-slate-600">No {ratingFilter ? `${ratingFilter}-star ` : ''}reviews{verifiedOnly ? ' from verified buyers' : ''} yet.</p>
+            <button type="button" onClick={() => { setRatingFilter(0); setVerifiedOnly(false); }} className="mt-2 text-xs font-bold text-[#D97706] hover:underline">
               Show all reviews
             </button>
           </div>
@@ -683,10 +693,25 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
       {total > 0 && (
         <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm font-bold text-slate-800">
-            {ratingFilter ? `${filteredTotal} of ${total}` : total} review{(ratingFilter ? filteredTotal : total) === 1 ? '' : 's'}
+            {filtered ? `${filteredTotal} of ${total}` : total} review{(filtered ? filteredTotal : total) === 1 ? '' : 's'}
             {ratingFilter ? ` with ${ratingFilter} star${ratingFilter > 1 ? 's' : ''}` : ''}
+            {verifiedOnly ? ' from verified buyers' : ''}
           </p>
           <div className="flex flex-wrap items-center gap-2">
+            {(verifiedTotal > 0 || verifiedOnly) && (
+              <button
+                type="button"
+                aria-pressed={verifiedOnly}
+                onClick={() => setVerifiedOnly((v) => !v)}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition ${
+                  verifiedOnly
+                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                }`}
+              >
+                <BadgeCheck className="h-3.5 w-3.5" /> Verified buyers
+              </button>
+            )}
             <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
               Sort by
               <select

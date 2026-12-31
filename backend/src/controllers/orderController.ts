@@ -5,6 +5,7 @@ import Product from '../models/Product.js';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/index.js';
 import User from '../models/User.js';
+import { refreshVerifiedPurchases, refreshVerifiedPurchasesForUser } from '../services/verifiedPurchase.js';
 import {
   sendClaimOrdersEmail,
   sendOrderAccessLinkEmail,
@@ -276,6 +277,9 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
       return;
     }
 
+    // A cancelled order no longer proves a purchase; a reopened one does again.
+    if (previous?.status !== order.status) await refreshVerifiedPurchases(order);
+
     // Notify the customer only when the status really changed. Email errors are logged, never fatal.
     const kind = previous ? statusEmailKind(previous.status, order.status) : null;
     if (kind) {
@@ -407,6 +411,7 @@ export const confirmClaimOrders = async (req: AuthRequest, res: Response): Promi
       { customerEmail: payload.email, isGuest: true, userId: { $ne: user._id.toString() } },
       { $set: { userId: user._id.toString() } }
     );
+    if (result.modifiedCount) await refreshVerifiedPurchasesForUser(user._id.toString());
     res.json({ success: true, linked: result.modifiedCount });
   } catch (error: any) {
     res.status(500).json({ success: false, message: 'Failed to link orders', error: error.message });

@@ -4,6 +4,8 @@ export type ReviewSort = 'newest' | 'oldest' | 'highest' | 'lowest';
 export interface ReviewSummary {
   averageRating: number;
   totalReviews: number;
+  /** Missing while an older backend is still running. */
+  verifiedReviews?: number;
   distribution: Record<'1' | '2' | '3' | '4' | '5', number>;
 }
 

@@ -2,8 +2,7 @@ import type { Response } from 'express';
 import { ObjectId } from '../db/odm.js';
 import Review, { REVIEW_LIMITS, type IReview, type ReviewStatus } from '../models/Review.js';
 import Product from '../models/Product.js';
-import { userOrdersFilter } from '../services/orderAccess.js';
-import Order from '../models/Order.js';
+import { findPurchaseOrderId } from '../services/verifiedPurchase.js';
 import User, { type IUser } from '../models/User.js';
 import type { AuthRequest } from '../middlewares/authMiddleware.js';
 
@@ -113,38 +112,25 @@ const customerName = (user: IUser): string => {
   return name || 'Customer';
 };
 
-/**
- * Verified purchase = the customer has a paid, non-cancelled order (matched by account id or email,
- * the same way "My Orders" matches) that contains this product. Returns the merchant order id or ''.
- */
-const findPurchaseOrderId = async (user: IUser, productId: string): Promise<string> => {
-  const order = await Order.findOne({
-    ...userOrdersFilter(user),
-    paymentStatus: 'Paid',
-    status: { $ne: 'Cancelled' },
-    'items.productId': productId,
-  })
-    .sort({ createdAt: -1 })
-    .select('orderId')
-    .lean();
-  return order?.orderId ? String(order.orderId) : '';
-};
-
 type RatingSummary = {
   averageRating: number;
   totalReviews: number;
+  /** Approved reviews written by customers with a paid order for the product. */
+  verifiedReviews: number;
   distribution: Record<'1' | '2' | '3' | '4' | '5', number>;
 };
 
 const emptySummary = (): RatingSummary => ({
   averageRating: 0,
   totalReviews: 0,
+  verifiedReviews: 0,
   distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
 });
 
 const buildSummary = async (productId: ObjectId): Promise<RatingSummary> => {
-  const rows = (await Review.countBy({ product: productId, status: 'approved' }, ['rating'])).map((row) => ({
+  const rows = (await Review.countBy({ product: productId, status: 'approved' }, ['rating', 'verifiedPurchase'])).map((row) => ({
     _id: Number(row.key.rating),
+    verified: row.key.verifiedPurchase === true,
     count: row.count,
   }));
   const summary = emptySummary();
@@ -152,7 +138,8 @@ const buildSummary = async (productId: ObjectId): Promise<RatingSummary> => {
   for (const row of rows) {
     const key = String(row._id) as keyof RatingSummary['distribution'];
     if (key in summary.distribution) {
-      summary.distribution[key] = row.count;
+      summary.distribution[key] += row.count;
+      if (row.verified) summary.verifiedReviews += row.count;
       summary.totalReviews += row.count;
       sum += row._id * row.count;
     }
@@ -257,6 +244,7 @@ export const getProductReviews = async (req: AuthRequest, res: Response): Promis
 
     const filter: Record<string, unknown> = { product: product._id, status: 'approved' };
     if (ratingFilter !== null) filter.rating = ratingFilter;
+    if (queryString(req.query.verified) === '1') filter.verifiedPurchase = true;
 
     const [reviews, filteredTotal, summary] = await Promise.all([
       Review.find(filter).sort(sort).skip((page - 1) * limit).limit(limit),

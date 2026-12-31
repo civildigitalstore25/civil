@@ -6,6 +6,7 @@ import Coupon from '../models/Coupon.js';
 import Order, { type IOrder } from '../models/Order.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
+import { refreshVerifiedPurchases } from '../services/verifiedPurchase.js';
 import {
   createGuestToken,
   emailOrderFor,
@@ -156,6 +157,7 @@ const markResult = async (
     await Coupon.updateOne({ code: updated.couponCode }, { $inc: { usageCount: 1 } });
   }
   if (updated && state === 'COMPLETED') {
+    await refreshVerifiedPurchases(updated);
     void notifyOrderPaid(updated);
   }
   // `updated` is only non-null on the Pending -> Failed transition, so this sends at most once.
@@ -301,6 +303,7 @@ export const initiatePhonePePayment = async (req: AuthRequest, res: Response): P
 
     const resultUrl = `${config.frontendUrl.replace(/\/$/, '')}/payment/result/${merchantOrderId}`;
     if (isFree) {
+      await refreshVerifiedPurchases(order);
       void notifyOrderPaid(order);
       res.status(201).json({
         success: true,
