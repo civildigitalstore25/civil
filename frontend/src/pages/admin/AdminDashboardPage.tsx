@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FileCode, FileSpreadsheet, FolderTree, Package, Plus, ShoppingBag, Sparkles, Star, Users } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import DashboardGraphs from '../../components/admin/DashboardGraphs';
 import { AdminDateRangeFilter, adminButtonClass } from '../../components/admin/AdminPageToolbar';
 import { useProducts } from '../../context/ProductContext';
 import { useCategories } from '../../context/CategoryContext';
@@ -14,10 +15,24 @@ export const AdminDashboardPage: React.FC = () => {
   const { products: allProducts } = useProducts();
   const { categories } = useCategories();
   const { users: allUsers } = useAuth();
-  const allOrders = orderService.getOrders();
+  // Start from the copy saved in this browser, then replace it with every order from the server.
+  const [allOrders, setAllOrders] = useState(() => orderService.getOrders());
+  const [ordersState, setOrdersState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [dateRange, setDateRange] = useState<DateRangeValue>('all');
 
-  // Everything below (cards, recent lists, export) follows the selected period.
+  useEffect(() => {
+    let active = true;
+    void orderService.fetchEveryAdminOrder().then((latest) => {
+      if (!active) return;
+      if (latest) setAllOrders(latest);
+      setOrdersState(latest ? 'ready' : 'failed');
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Everything below (cards, graphs, recent lists, export) follows the selected period.
   const products = useMemo(
     () => allProducts.filter((p) => isWithinDateRange(p.createdAt, dateRange)),
     [allProducts, dateRange]
@@ -26,7 +41,10 @@ export const AdminDashboardPage: React.FC = () => {
     () => allUsers.filter((u) => isWithinDateRange(u.createdAt, dateRange)),
     [allUsers, dateRange]
   );
-  const orders = allOrders.filter((o) => isWithinDateRange(o.createdAt, dateRange));
+  const orders = useMemo(
+    () => allOrders.filter((o) => isWithinDateRange(o.createdAt, dateRange)),
+    [allOrders, dateRange]
+  );
   const periodLabel = dateRangeLabel(dateRange);
 
   const totalProducts = products.length;
@@ -200,6 +218,19 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {ordersState === 'failed' && (
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
+          Orders could not be loaded, so order numbers and graphs may be out of date. Refresh the page to try again.
+        </p>
+      )}
+      <DashboardGraphs
+        allOrders={allOrders}
+        orders={orders}
+        users={users}
+        dateRange={dateRange}
+        loading={ordersState === 'loading'}
+      />
 
       {/* Main Content Grid: Recent Orders + Recent Users */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

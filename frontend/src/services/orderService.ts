@@ -169,6 +169,28 @@ export const orderService = {
     return this.getOrders();
   },
 
+  /**
+   * Every order in the store, newest first, for totals and graphs. The admin list endpoint sends 100
+   * unless asked for more, so this walks through its pages. Null when the orders could not be loaded.
+   */
+  async fetchEveryAdminOrder(): Promise<Order[] | null> {
+    const pageSize = 500;
+    const byId = new Map<string, Order>();
+    try {
+      for (let page = 1; ; page += 1) {
+        const { response, data } = await apiRequest<BackendOrderResponse>(`/orders/admin?limit=${pageSize}&page=${page}`);
+        if (!response.ok || !data.success || !Array.isArray(data.orders)) return null;
+        for (const raw of data.orders) {
+          const order = mapBackendOrder(raw);
+          byId.set(order.id, order);
+        }
+        if (data.orders.length < pageSize) return [...byId.values()];
+      }
+    } catch {
+      return null;
+    }
+  },
+
   updateOrderStatus(orderId: string, status: OrderStatus): { success: boolean; order?: Order; error?: string } {
     const orders = this.getOrders();
     const index = orders.findIndex((o) => o.id === orderId || o.orderId === orderId);
