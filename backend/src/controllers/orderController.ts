@@ -314,6 +314,16 @@ export const getRecentPurchases = async (req: AuthRequest, res: Response): Promi
       .select('customerName items paidAt createdAt')
       .lean();
 
+    // Older orders can hold "productId::plan". Only products still on sale get a slug to link to.
+    const baseProductId = (value: unknown) => String(value || '').split('::')[0] || '';
+    const productIds = [...new Set(orders.map((order) => baseProductId(order.items?.[0]?.productId)))].filter((id) =>
+      /^[0-9a-fA-F]{24}$/.test(id),
+    );
+    const products = productIds.length
+      ? await Product.find({ _id: { $in: productIds }, status: 'active' }).select('slug').lean()
+      : [];
+    const slugById = new Map(products.map((product) => [String(product._id), String(product.slug || '')]));
+
     const purchases = orders
       .map((order) => {
         const item = order.items?.[0];
@@ -327,6 +337,7 @@ export const getRecentPurchases = async (req: AuthRequest, res: Response): Promi
           productTitle: String(item.title),
           productImage: String(item.image || ''),
           productId: String(item.productId || ''),
+          productSlug: slugById.get(baseProductId(item.productId)) || '',
           purchasedAt: (order.paidAt || order.createdAt)?.toISOString?.() || order.createdAt,
         };
       })

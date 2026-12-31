@@ -5,6 +5,8 @@ export type RecentPurchase = {
   productTitle: string;
   productImage: string;
   productId: string;
+  /** Empty when the product is no longer on sale. */
+  productSlug?: string;
   purchasedAt: string;
 };
 
