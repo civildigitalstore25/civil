@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import BlogAutoSettings from '../models/BlogAutoSettings.js';
 import BlogKeyword from '../models/BlogKeyword.js';
 import BlogPost from '../models/BlogPost.js';
+import { providerForKey } from '../services/blogWriter.js';
 import { claimKeyword, encryptKey, nextRunAt, savedApiKey, writeForKeyword } from '../services/blogAuto.js';
 
 const MAX_KEYWORDS = 500;
@@ -30,6 +31,7 @@ const sendState = async (res: Response, status = 200) => {
       days: settings.days.map(Number),
       hour: settings.hour,
       keyEnding: apiKey.slice(-4),
+      provider: providerForKey(apiKey)?.name ?? '',
       nextRunAt: nextRunAt(settings),
     },
     keywords: keywords.map((item) => {
@@ -55,12 +57,12 @@ export const updateAutoBlog = async (req: Request, res: Response): Promise<void>
   const apiKey = typeof body.apiKey === 'string' ? body.apiKey.trim() : '';
   if (!days.length) return fail(res, 400, 'Choose at least one day.');
   if (!Number.isInteger(hour) || hour < 0 || hour > 23) return fail(res, 400, 'Choose a time.');
-  if (apiKey && !/^sk-ant-[\w-]{20,}$/.test(apiKey)) {
-    return fail(res, 400, 'That is not a Claude API key. It starts with "sk-ant-".');
+  if (apiKey && !providerForKey(apiKey)) {
+    return fail(res, 400, 'That does not look like an API key. Gemini keys start with "AIza" or "AQ.", ChatGPT and Claude keys with "sk-".');
   }
   const settings = await loadSettings();
   if (body.isActive === true && !apiKey && !savedApiKey(settings)) {
-    return fail(res, 400, 'Add your Claude API key before turning automatic posts on.');
+    return fail(res, 400, 'Add your AI key before turning automatic posts on.');
   }
   settings.isActive = body.isActive === true;
   settings.autoPublish = body.autoPublish === true;
@@ -103,7 +105,7 @@ export const deleteKeyword = async (req: Request, res: Response): Promise<void> 
 
 /** POST /api/blog-auto/keywords/:id/write - starts writing and answers at once, since a post takes a minute or two. */
 export const writeKeywordNow = async (req: Request, res: Response): Promise<void> => {
-  if (!savedApiKey(await BlogAutoSettings.findOne({}))) return fail(res, 400, 'Add your Claude API key first.');
+  if (!savedApiKey(await BlogAutoSettings.findOne({}))) return fail(res, 400, 'Add your AI key first.');
   const keyword = await claimKeyword(req.params.id);
   if (!keyword) return fail(res, 409, 'This keyword is already being written or done.');
   void writeForKeyword(keyword).catch((error) => console.error('[blog] could not save the result:', error));

@@ -3,7 +3,17 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import type { IProduct } from '../models/Product.js';
 
-const MODEL = 'claude-opus-5-6';
+const CLAUDE_MODEL = 'claude-opus-5-6';
+/** On Gemini's free plan. */
+const GEMINI_MODEL = 'gemini-3.8-flash';
+const OPENAI_MODEL = 'gpt-6.2-sol';
+/** Overridable so tests can answer locally. */
+const GEMINI_URL = process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com';
+const OPENAI_URL = process.env.OPENAI_BASE_URL || 'https://api.openai.com';
+
+const REQUEST_TIMEOUT_MS = 8 * 60 * 1000;
+const MAX_TRIES = 3;
+const RETRY_DELAY_MS = 5000;
 
 const PostSchema = z.object({
   title: z.string(),
@@ -14,6 +24,7 @@ const PostSchema = z.object({
 });
 
 export type WrittenPost = z.infer<typeof PostSchema>;
+const { $schema: _, ...postJsonSchema } = z.toJSONSchema(PostSchema);
 
 /** `userMessage` is safe to show to the admin. `setup` means no keyword can work until the admin fixes it. */
 export class BlogWriterError extends Error {
@@ -74,11 +85,39 @@ export const cleanHtml = (html: string, slugs: Set<string>): string => {
     .trim();
 };
 
-const askClaude = async (apiKey: string, prompt: string) => {
+/* --------------------------------------------------------------- providers */
+
+/** What a provider sent back. `post` is null when there is nothing usable. */
+interface Reply {
+  post: WrittenPost | null;
+  refused: boolean;
+}
+
+interface Provider {
+  name: string;
+  matchesKey: (apiKey: string) => boolean;
+  ask: (apiKey: string, prompt: string) => Promise<Reply>;
+}
+
+const badKey = (name: string) => new BlogWriterError(`${name} did not accept the API key. Save a new key in the settings.`, true);
+const limitReached = (name: string) =>
+  new BlogWriterError(`The ${name} account has reached its limit or has no credit. Try again later or check that account.`, true);
+const unreachable = (name: string) => new BlogWriterError(`Could not reach ${name}. Try again later.`);
+const failed = (name: string) => new BlogWriterError(`${name} could not write the post this time. Try again later.`);
+
+const parsePost = (text: string): WrittenPost | null => {
+  try {
+    return PostSchema.safeParse(JSON.parse(text)).data ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const askClaude: Provider['ask'] = async (apiKey, prompt) => {
   const client = new Anthropic({ apiKey });
   try {
-    return await client.beta.messages.parse({
-      model: MODEL,
+    const reply = await client.beta.messages.parse({
+      model: CLAUDE_MODEL,
       max_tokens: 16000,
       system: SYSTEM,
       messages: [{ role: 'user', content: prompt }],
@@ -86,27 +125,90 @@ const askClaude = async (apiKey: string, prompt: string) => {
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
     });
+    return {
+      post: reply.stop_reason === 'end_turn' ? reply.parsed_output : null,
+      refused: reply.stop_reason === 'refusal',
+    };
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-      throw new BlogWriterError('Claude did not accept the API key. Save a new key in the settings.', true);
-    }
-    if (error instanceof Anthropic.RateLimitError) {
-      throw new BlogWriterError('The Claude account has reached its limit. Try again later.', true);
-    }
-    if (error instanceof Anthropic.APIConnectionError) {
-      throw new BlogWriterError('Could not reach Claude. Try again later.');
-    }
+    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) throw badKey('Claude');
+    if (error instanceof Anthropic.RateLimitError) throw limitReached('Claude');
+    if (error instanceof Anthropic.APIConnectionError) throw unreachable('Claude');
     if (error instanceof Anthropic.APIError) {
       console.error('[blog] Claude request failed:', error.status, error.message);
-      if (error.status === 402 || /credit balance/i.test(error.message)) {
-        throw new BlogWriterError('The Claude account has no credit left. Add credit, then try again.', true);
-      }
-      throw new BlogWriterError('Claude could not write the post this time. Try again later.');
+      throw error.status === 402 || /credit balance/i.test(error.message) ? limitReached('Claude') : failed('Claude');
     }
     console.error('[blog] unusable reply from Claude:', error);
-    throw new BlogWriterError('Claude sent an incomplete post. Try again.');
+    return { post: null, refused: false };
   }
 };
+
+/** POSTs JSON and returns the reply. A busy server (5xx) is tried again, which free plans need most. */
+const postJson = async (name: string, url: string, headers: Record<string, string>, body: unknown): Promise<any> => {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    }).catch((error) => {
+      console.error(`[blog] could not reach ${name}:`, error);
+      throw unreachable(name);
+    });
+    const data: any = await response.json().catch(() => null);
+    if (response.ok) return data;
+    if (response.status >= 500 && attempt < MAX_TRIES) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attempt));
+      continue;
+    }
+    console.error(`[blog] ${name} request failed:`, response.status, data?.error?.message);
+    const invalidKey = JSON.stringify(data?.error?.details ?? '').includes('API_KEY_INVALID');
+    if (response.status === 401 || response.status === 403 || invalidKey) throw badKey(name);
+    if (response.status === 402 || response.status === 429) throw limitReached(name);
+    throw failed(name);
+  }
+};
+
+const askGemini: Provider['ask'] = async (apiKey, prompt) => {
+  const data = await postJson('Gemini', `${GEMINI_URL}/v1beta/models/${GEMINI_MODEL}:generateContent`, { 'x-goog-api-key': apiKey }, {
+    systemInstruction: { parts: [{ text: SYSTEM }] },
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: postJsonSchema } } },
+  });
+  const candidate = data?.candidates?.[0];
+  const text = (candidate?.content?.parts ?? [])
+    .filter((part: any) => !part.thought && typeof part.text === 'string')
+    .map((part: any) => part.text)
+    .join('');
+  return {
+    post: candidate?.finishReason === 'STOP' ? parsePost(text) : null,
+    refused: Boolean(data?.promptFeedback?.blockReason) || candidate?.finishReason === 'SAFETY',
+  };
+};
+
+const askChatGpt: Provider['ask'] = async (apiKey, prompt) => {
+  const data = await postJson('ChatGPT', `${OPENAI_URL}/v1/responses`, { Authorization: `Bearer ${apiKey}` }, {
+    model: OPENAI_MODEL,
+    instructions: SYSTEM,
+    input: prompt,
+    text: { format: { type: 'json_schema', name: 'blog_post', strict: true, schema: postJsonSchema } },
+  });
+  const parts = (data?.output ?? []).flatMap((item: any) => (item?.type === 'message' ? (item.content ?? []) : []));
+  const text = parts.filter((part: any) => part.type === 'output_text').map((part: any) => part.text).join('');
+  return {
+    post: data?.status === 'completed' ? parsePost(text) : null,
+    refused: parts.some((part: any) => part.type === 'refusal'),
+  };
+};
+
+const PROVIDERS: Provider[] = [
+  { name: 'Claude', matchesKey: (key) => key.startsWith('sk-ant-'), ask: askClaude },
+  { name: 'Gemini', matchesKey: (key) => /^(AIza|AQ\.)/.test(key), ask: askGemini },
+  { name: 'ChatGPT', matchesKey: (key) => key.startsWith('sk-'), ask: askChatGpt },
+];
+
+/** The service a key belongs to, told from how it starts. Undefined when it is not a key we can use. */
+export const providerForKey = (apiKey: string): Provider | undefined =>
+  /^[\w.-]{30,300}$/.test(apiKey) ? PROVIDERS.find((provider) => provider.matchesKey(apiKey)) : undefined;
 
 export const writePost = async (
   apiKey: string,
@@ -115,7 +217,10 @@ export const writePost = async (
   existingTitles: string[],
 ): Promise<WrittenPost & { linkedSlugs: string[] }> => {
   const linkable = products.filter(isLinkable);
-  const reply = await askClaude(
+  const provider = providerForKey(apiKey);
+  if (!provider) throw new BlogWriterError('Save a Gemini, ChatGPT or Claude API key in the settings.', true);
+  const incomplete = `${provider.name} sent an incomplete post. Try again.`;
+  const { post, refused } = await provider.ask(
     apiKey,
     [
       `Keyword: ${keyword}`,
@@ -123,18 +228,13 @@ export const writePost = async (
       `Posts already on the blog. Cover something they do not:\n${existingTitles.map((title) => `- ${title}`).join('\n') || '(none)'}`,
     ].join('\n\n'),
   );
-  const post = reply.parsed_output;
-  if (reply.stop_reason !== 'end_turn' || !post) {
-    console.error('[blog] no usable post, stop reason:', reply.stop_reason);
-    throw new BlogWriterError(
-      reply.stop_reason === 'refusal'
-        ? 'Claude declined to write about this keyword. Try different words.'
-        : 'Claude sent an incomplete post. Try again.',
-    );
+  if (!post) {
+    console.error(`[blog] no usable post from ${provider.name}`, refused ? '(declined)' : '');
+    throw new BlogWriterError(refused ? `${provider.name} declined to write about this keyword. Try different words.` : incomplete);
   }
   const contentHtml = cleanHtml(post.contentHtml, new Set(linkable.map((product) => product.slug)));
   if (!plain(post.title) || plain(contentHtml).length < 500) {
-    throw new BlogWriterError('Claude sent an incomplete post. Try again.');
+    throw new BlogWriterError(incomplete);
   }
   return {
     title: plain(post.title).slice(0, 200),

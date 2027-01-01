@@ -93,7 +93,7 @@ export const writeForKeyword = async (keyword: IBlogKeyword): Promise<IBlogPost 
   try {
     const settings = await BlogAutoSettings.findOne({});
     const apiKey = savedApiKey(settings);
-    if (!apiKey) throw new BlogWriterError('Add your Claude API key in the settings first.', true);
+    if (!apiKey) throw new BlogWriterError('Add your AI key in the settings first.', true);
     const [products, posts] = await Promise.all([
       Product.find({ status: 'active' }),
       BlogPost.find().select('title').sort({ createdAt: -1 }),

@@ -146,7 +146,7 @@ export const AdminBlogAutoPage: React.FC = () => {
           <div>
             <h2 className="text-base font-extrabold text-slate-900">Automatic posts</h2>
             <p className="mt-1 text-sm text-slate-500">
-              On each chosen day, Claude writes one post for the next waiting keyword.
+              On each chosen day, AI writes one post for the next waiting keyword.
             </p>
           </div>
 
@@ -224,7 +224,7 @@ export const AdminBlogAutoPage: React.FC = () => {
           </fieldset>
 
           <label className="block space-y-1.5">
-            <span className="text-sm font-bold text-slate-700">Claude API key</span>
+            <span className="text-sm font-bold text-slate-700">AI key</span>
             <input
               type="password"
               value={apiKey}
@@ -234,15 +234,16 @@ export const AdminBlogAutoPage: React.FC = () => {
               }}
               disabled={disabled}
               autoComplete="new-password"
-              placeholder={keyEnding ? `Saved, ends in ${keyEnding}` : 'sk-ant-...'}
+              placeholder={keyEnding ? `${state?.settings.provider} key saved, ends in ${keyEnding}` : 'Paste your key'}
               className={`h-11 ${field}`}
             />
             <span className="block text-xs text-slate-500">
-              Get a key at{' '}
-              <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer" className="font-semibold underline">
-                platform.claude.com
-              </a>
-              . Anthropic charges that account for each post.
+              Free: get a{' '}
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="font-semibold underline">
+                Gemini key
+              </a>{' '}
+              from Google. On the free plan, Google may use the posts to improve its products. Paid ChatGPT and Claude keys
+              also work.
             </span>
           </label>
 

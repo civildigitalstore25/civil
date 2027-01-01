@@ -21,8 +21,10 @@ export interface AutoBlogForm {
 
 export interface AutoBlogState {
   settings: AutoBlogForm & {
-    /** Last characters of the saved Claude API key, or '' when none is saved. */
+    /** Last characters of the saved API key, or '' when none is saved. */
     keyEnding: string;
+    /** The AI service the saved key belongs to, or ''. */
+    provider: string;
     nextRunAt: string | null;
   };
   keywords: AutoBlogKeyword[];

@@ -9,7 +9,7 @@ export interface IBlogAutoSettings extends Document {
   days: string[];
   /** Hour to write at, 0 to 23, India time. */
   hour: number;
-  /** Claude API key, encrypted. Never sent to the browser. */
+  /** Gemini, ChatGPT or Claude API key, encrypted. Never sent to the browser. */
   apiKey: string;
   /** India date (YYYY-MM-DD) of the last scheduled run, so there is never more than one a day. */
   lastRunOn: string;

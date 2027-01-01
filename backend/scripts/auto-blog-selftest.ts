@@ -1,7 +1,7 @@
 /**
  * End-to-end check of automatic blog posts. Needs an EMPTY throwaway database in DATABASE_URL:
  *   npx tsx scripts/auto-blog-selftest.ts
- * Claude is answered by a local stand-in; nothing leaves the machine.
+ * Claude, Gemini and ChatGPT are answered by a local stand-in; nothing leaves the machine.
  */
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -12,12 +12,12 @@ const claude = createServer((req, res) => {
   let raw = '';
   req.on('data', (part) => (raw += part));
   req.on('end', () => {
-    requests.push({ key: req.headers.authorization, body: JSON.parse(raw) });
+    requests.push({ url: req.url, google: req.headers['x-goog-api-key'], key: req.headers.authorization, body: JSON.parse(raw) });
     res.writeHead(reply.status, { 'content-type': 'application/json' }).end(JSON.stringify(reply.body));
   });
 }).listen(0, '127.0.0.1');
 await new Promise((resolve) => claude.once('listening', resolve));
-process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${(claude.address() as AddressInfo).port}`;
+process.env.ANTHROPIC_BASE_URL = process.env.GEMINI_BASE_URL = process.env.OPENAI_BASE_URL = `http://127.0.0.1:${(claude.address() as AddressInfo).port}`;
 
 const { default: app } = await import('../src/app.js');
 const { ensureDbReady } = await import('../src/config/db.js');
@@ -144,6 +144,29 @@ reply = post('Fourth');
 const later = await runDueAutoPost(new Date(Date.now() + 7 * 86400_000 + 3600_000 * 24));
 check('a stuck keyword is released', (await BlogKeyword.findById(fourth._id))!.status !== 'writing', later);
 check('removing a keyword keeps its post', (await call('DELETE', `/keywords/${item._id}`, admin)).status === 200 && Boolean(await BlogPost.findById(second._id)));
+
+/* other AI keys */
+const article = post('Other').body.content[0]!.text;
+const tryKey = async (apiKey: string, keyword: string, answer: typeof reply) => {
+  const put = await call('PUT', '', admin, { ...form, apiKey });
+  await call('POST', '/keywords', admin, { keywords: keyword });
+  const added = (await BlogKeyword.findOne({ keyword }))!;
+  reply = answer;
+  await call('POST', `/keywords/${added._id}/write`, admin, {});
+  return { provider: put.settings?.provider, result: await until(String(added._id)), request: requests.at(-1) };
+};
+const GEMINI = `AIza${'g'.repeat(35)}`;
+const CHATGPT = `sk-proj-${'o'.repeat(40)}`;
+let run = await tryKey(GEMINI, 'gemini one', { status: 200, body: { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'thinking', thought: true }, { text: article }] } }] } });
+check('Gemini key writes a post', run.provider === 'Gemini' && run.result.status === 'done' && run.request.google === GEMINI && run.request.url.includes('gemini') && run.request.body.generationConfig.responseFormat.text.schema.required.length === 5, run);
+run = await tryKey(GEMINI, 'gemini two', { status: 400, body: { error: { message: 'bad', details: [{ reason: 'API_KEY_INVALID' }] } } });
+check('Gemini: bad key explained', /Gemini did not accept/.test(run.result.error) && run.result.attempts === 0, run.result);
+run = await tryKey(`AQ.${'q'.repeat(40)}`, 'gemini three', { status: 429, body: { error: { message: 'quota' } } });
+check('Gemini: free limit explained, keyword keeps waiting', run.provider === 'Gemini' && /limit/.test(run.result.error) && run.result.status === 'waiting' && run.result.attempts === 0, run);
+run = await tryKey(GEMINI, 'gemini four', { status: 200, body: { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: article.slice(0, 50) }] } }] } });
+check('Gemini: cut-off post is not saved', /incomplete/.test(run.result.error) && run.result.postId === '', run.result);
+run = await tryKey(CHATGPT, 'chatgpt one', { status: 200, body: { status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: article }] }] } });
+check('ChatGPT key writes a post', run.provider === 'ChatGPT' && run.result.status === 'done' && run.request.key === `Bearer ${CHATGPT}` && run.request.body.text.format.strict === true, run);
 
 check('odd HTML is cleaned', cleanHtml('<p onclick="x">a < b</p><a href="javascript:x">j</a><svg/onload=alert(1)><a href="/sheet" onmouseover="x">s</a>', new Set(['sheet'])) === '<p>a &lt; b</p>j<a href="/sheet">s</a>');
 
