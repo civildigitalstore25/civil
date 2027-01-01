@@ -48,8 +48,9 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [shown, loaded]);
 
   useLayoutEffect(() => {
-    const root = document.getElementById('root');
-    if (!root || shown === 'en' || loaded?.language !== shown) return undefined;
+    // The whole body, because the phone buy bar and the pop-ups are drawn outside #root.
+    const root = document.body;
+    if (shown === 'en' || loaded?.language !== shown) return undefined;
     const started = translatePage(root, loaded.dictionary);
     document.documentElement.lang = shown;
     // eslint-disable-next-line react-hooks/set-state-in-effect

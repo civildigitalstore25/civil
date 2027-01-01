@@ -154,8 +154,8 @@ export const Footer: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[11px] font-semibold text-slate-400">Email Support</div>
-                  <a href="mailto:civildigitalstore25@gmail.com" className="break-all text-slate-200 font-bold hover:text-[#F5A623] transition-colors">
-                    civildigitalstore25@gmail.com
+                  <a href="mailto:civildigitalstore@gmail.com" className="break-all text-slate-200 font-bold hover:text-[#F5A623] transition-colors">
+                    civildigitalstore@gmail.com
                   </a>
                 </div>
               </div>

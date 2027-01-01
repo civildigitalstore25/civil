@@ -1,6 +1,6 @@
 /** Contact details shown on the policy pages. Keep in step with ContactUsPage and Footer. */
 export const STORE_CONTACT = {
-  email: 'civildigitalstore25@gmail.com',
+  email: 'civildigitalstore@gmail.com',
   phone: '+91 88074 23228',
   phoneHref: 'tel:+918807423228',
   whatsapp: 'https://wa.me/918807423228',
