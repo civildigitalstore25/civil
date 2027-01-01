@@ -274,7 +274,7 @@ export const RegisterPage: React.FC = () => {
                   Terms of Service
                 </a>{' '}
                 and{' '}
-                <a href="#privacy" onClick={(e) => e.preventDefault()} className="text-[#D97706] font-semibold hover:underline">
+                <a href="/privacy-policy" target="_blank" rel="noreferrer" className="text-[#D97706] font-semibold hover:underline">
                   Privacy Policy
                 </a>
               </label>

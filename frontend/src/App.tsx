@@ -5,6 +5,8 @@ import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import PaymentResultPage from './pages/PaymentResultPage';
 import ContactUsPage from './pages/ContactUsPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import RefundPolicyPage from './pages/RefundPolicyPage';
 import BlogListPage from './pages/BlogListPage';
 import BlogPostPage from './pages/BlogPostPage';
 import LoginPage from './pages/auth/LoginPage';
@@ -93,6 +95,9 @@ function App() {
                   <Route path="/review-order" element={<ReviewOrderPage />} />
                   <Route path="/contact-us" element={<ContactUsPage />} />
                   <Route path="/contact" element={<ContactUsPage />} />
+                  <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                  <Route path="/return-and-refund-policy" element={<RefundPolicyPage />} />
+                  <Route path="/refund-policy" element={<Navigate to="/return-and-refund-policy" replace />} />
                   <Route path="/payment/result/:merchantOrderId" element={<PaymentResultPage />} />
                   <Route path="/blog" element={<BlogListPage />} />
                   <Route path="/blog/:slug" element={<BlogPostPage />} />

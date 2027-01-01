@@ -4,6 +4,7 @@ import AnnouncementBar from '../components/layout/AnnouncementBar';
 import Header from '../components/layout/Header';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
+import GrievanceOfficer from '../components/policy/GrievanceOfficer';
 import WhatsAppButton from '../components/common/WhatsAppButton';
 import WhatsAppIcon from '../components/common/WhatsAppIcon';
 import { storageService } from '../services/storageService';
@@ -284,6 +285,17 @@ export const ContactUsPage: React.FC = () => {
             <span>Get Directions</span>
             <span>📍</span>
           </a>
+        </div>
+
+        {/* Complaints and policies */}
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-sm space-y-3 text-sm text-slate-700 leading-relaxed">
+          <h2 className="text-lg font-extrabold text-slate-900">Complaints</h2>
+          <GrievanceOfficer />
+          <p>
+            See also our{' '}
+            <Link to="/return-and-refund-policy" className="font-semibold text-[#B45309] underline">Refund Policy</Link> and{' '}
+            <Link to="/privacy-policy" className="font-semibold text-[#B45309] underline">Privacy Policy</Link>.
+          </p>
         </div>
 
         {/* Contact Form Section */}

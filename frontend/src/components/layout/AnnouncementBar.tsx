@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { OfficialSocialBadges } from '../common/SocialLinks';
 
 export const AnnouncementBar = () => {
@@ -17,15 +18,15 @@ export const AnnouncementBar = () => {
             <OfficialSocialBadges />
           </div>
           <span className="text-slate-700">|</span>
-          <a href="#privacy" className="hover:text-[#F5A623] transition-colors duration-200">
+          <Link to="/privacy-policy" className="hover:text-[#F5A623] transition-colors duration-200">
             Privacy Policy
-          </a>
+          </Link>
           <a href="#about" className="hover:text-[#F5A623] transition-colors duration-200">
             About Us
           </a>
-          <a href="#contact" className="hover:text-[#F5A623] transition-colors duration-200">
+          <Link to="/contact-us" className="hover:text-[#F5A623] transition-colors duration-200">
             Contact Us
-          </a>
+          </Link>
         </div>
 
         <div className="flex sm:hidden shrink-0">
