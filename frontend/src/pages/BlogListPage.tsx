@@ -1,13 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import BlogLayout from '../components/blog/BlogLayout';
+import BlogPostItem, { BLOG_LIST_CLASSES } from '../components/blog/BlogPostItem';
+import BlogViewToggle, { readStoredBlogView, storeBlogView, type BlogView } from '../components/blog/BlogViewToggle';
 import { blogApi, type BlogPostSummary } from '../services/blogApi';
-import { formatBlogDate } from '../utils/blogDate';
 
 export const BlogListPage: React.FC = () => {
   const [posts, setPosts] = useState<BlogPostSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<BlogView>(readStoredBlogView);
+
+  const changeView = (next: BlogView) => {
+    setView(next);
+    storeBlogView(next);
+  };
 
   useEffect(() => {
     blogApi.listPublished().then(setPosts).catch(() => setFailed(true));
@@ -21,26 +27,18 @@ export const BlogListPage: React.FC = () => {
         <link rel="canonical" href={`${window.location.origin}/blog`} />
       </Helmet>
       <div className="mx-auto max-w-5xl px-4 py-10 md:py-14">
-        <h1 className="text-3xl font-extrabold tracking-tight">Blog</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-3xl font-extrabold tracking-tight">Blog</h1>
+          {Boolean(posts?.length) && <BlogViewToggle value={view} onChange={changeView} />}
+        </div>
         {failed && <p className="mt-8 text-slate-600">We couldn't load the posts. Please refresh the page.</p>}
         {!failed && !posts && <p role="status" className="mt-8 text-slate-500">Loading posts...</p>}
         {posts?.length === 0 && <p className="mt-8 text-slate-600">No posts yet.</p>}
-        <ul className="mt-8 divide-y divide-slate-200">
-          {posts?.map((post) => (
-            <li key={post.id} className="py-7 first:pt-0">
-              <Link to={`/blog/${post.slug}`} className="group flex flex-col gap-4 sm:flex-row sm:gap-6">
-                {post.coverImage && (
-                  <img src={post.coverImage} alt="" loading="lazy" className="h-44 w-full shrink-0 rounded-xl bg-slate-50 object-contain sm:h-32 sm:w-48" />
-                )}
-                <div className="min-w-0">
-                  <h2 className="text-xl font-extrabold leading-snug group-hover:text-[#B45309]">{post.title}</h2>
-                  {post.publishedAt && <p className="mt-1 text-sm text-slate-500">{formatBlogDate(post.publishedAt)}</p>}
-                  {post.excerpt && <p className="mt-2 leading-relaxed text-slate-600">{post.excerpt}</p>}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {Boolean(posts?.length) && (
+          <ul className={`mt-8 ${BLOG_LIST_CLASSES[view]}`}>
+            {posts?.map((post) => <BlogPostItem key={post.id} post={post} view={view} />)}
+          </ul>
+        )}
       </div>
     </BlogLayout>
   );
