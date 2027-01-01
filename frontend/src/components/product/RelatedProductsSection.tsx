@@ -11,11 +11,17 @@ const MIN_ITEMS_TO_SCROLL = 5;
 interface RelatedProductsSectionProps {
   currentProductId: string;
   products: Product[];
+  title?: string;
+  subtitle?: string;
+  viewAllTo?: string;
 }
 
 export const RelatedProductsSection: React.FC<RelatedProductsSectionProps> = ({
   currentProductId,
-  products
+  products,
+  title = 'Related Products',
+  subtitle = 'Handpicked CAD, BIM & Civil Engineering bundles for you',
+  viewAllTo = '/products',
 }) => {
   const currentProduct = products.find((p) => p.id === currentProductId);
 
@@ -52,15 +58,15 @@ export const RelatedProductsSection: React.FC<RelatedProductsSectionProps> = ({
       <div className="flex items-center justify-between mb-5 sm:mb-8">
         <div>
           <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Related Products
+            {title}
           </h2>
           <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
-            Handpicked CAD, BIM & Civil Engineering bundles for you
+            {subtitle}
           </p>
         </div>
 
         <Link
-          to="/products"
+          to={viewAllTo}
           className="text-[#F5A623] hover:text-amber-600 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
         >
           <span>View All</span>

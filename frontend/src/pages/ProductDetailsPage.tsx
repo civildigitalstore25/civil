@@ -14,6 +14,8 @@ import ProductShareButtons from '../components/product/ProductShareButtons';
 import ProductSeoHelmet from '../components/product/ProductSeoHelmet';
 import ProductTabs from '../components/product/ProductTabs';
 import RelatedProductsSection from '../components/product/RelatedProductsSection';
+import SheetProductView, { usesSheetView } from '../components/product/SheetProductView';
+import { SHEET_CONTENT } from '../components/product/sheetContent';
 import ProductMediaSections from '../components/product/ProductMediaSections';
 import WhatsAppButton from '../components/common/WhatsAppButton';
 import { useProducts } from '../context/ProductContext';
@@ -109,6 +111,9 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
     );
   }
 
+  const sheetView = usesSheetView(product);
+  const sheets = products.filter((item) => item.categorySlug === product.categorySlug);
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-[#F5A623] selection:text-white">
       <ProductSeoHelmet product={displayProduct || product} />
@@ -178,7 +183,30 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
         title={product.name}
       />
 
+      {sheetView && (
+        <>
+          <SheetProductView key={product.id} product={displayProduct || product} totalViews={totalViews} />
+          <main className="mx-auto w-full max-w-7xl flex-grow px-3 pb-24 pt-8 sm:px-6 sm:pb-12 lg:px-8">
+            <ProductMediaSections product={product} />
+            <ProductTabs
+              product={product}
+              reviewSummary={reviewSummary}
+              onReviewSummaryChange={setReviewSummary}
+              hideEmptyFaq={Boolean(product.slug && SHEET_CONTENT[product.slug])}
+            />
+            <RelatedProductsSection
+              currentProductId={product.id}
+              products={sheets}
+              title="More sheets for the same job"
+              subtitle="Our other Excel sheets for quantities and rates"
+              viewAllTo={getProductListingLink(product).to}
+            />
+          </main>
+        </>
+      )}
+
       {/* Main Content Area */}
+      {!sheetView && (
       <main className="flex-grow max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-4 sm:py-6 md:py-8 space-y-6 sm:space-y-8 pb-24 sm:pb-8">
         {/* Product Top Grid: Gallery (Left) | Product Info (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-start">
@@ -202,6 +230,7 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
         {/* Related Products */}
         <RelatedProductsSection currentProductId={product.id} products={products} />
       </main>
+      )}
 
       {/* Reusable Footer */}
       <Footer />

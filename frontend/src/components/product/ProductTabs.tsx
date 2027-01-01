@@ -21,6 +21,8 @@ interface ProductTabsProps {
   /** Live approved-review summary from the reviews API (falls back to product.rating / reviewCount). */
   reviewSummary?: ReviewSummary | null;
   onReviewSummaryChange?: (summary: ReviewSummary) => void;
+  /** Leave out the FAQ tab when the product has none, for pages that answer questions elsewhere. */
+  hideEmptyFaq?: boolean;
 }
 
 type TabId = 'details' | 'features' | 'requirements' | 'reviews' | 'faq';
@@ -37,7 +39,7 @@ const FeatureIcon = ({ name }: { name?: string }) => {
   return <Icon className="h-5 w-5" />;
 };
 
-export const ProductTabs: React.FC<ProductTabsProps> = ({ product, reviewSummary, onReviewSummaryChange }) => {
+export const ProductTabs: React.FC<ProductTabsProps> = ({ product, reviewSummary, onReviewSummaryChange, hideEmptyFaq = false }) => {
   const features = filledFeatures(product);
   const requirements = filledRequirements(product);
   const faqs = filledFaqs(product);
@@ -52,7 +54,7 @@ export const ProductTabs: React.FC<ProductTabsProps> = ({ product, reviewSummary
   if (features.length) tabs.push({ id: 'features', label: 'Features' });
   if (requirements.length) tabs.push({ id: 'requirements', label: 'System' });
   tabs.push({ id: 'reviews', label: `Reviews (${reviewCount})` });
-  tabs.push({ id: 'faq', label: 'FAQ' });
+  if (faqs.length || !hideEmptyFaq) tabs.push({ id: 'faq', label: 'FAQ' });
 
   const [activeTab, setActiveTab] = useState<TabId>(tabs[0]?.id || 'reviews');
   const [openFaq, setOpenFaq] = useState(0);
