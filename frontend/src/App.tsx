@@ -17,6 +17,7 @@ import MyOrdersPage from './pages/account/MyOrdersPage';
 import OrderDetailsPage from './pages/account/OrderDetailsPage';
 import GuestOrderPage from './pages/GuestOrderPage';
 import ClaimOrdersPage from './pages/account/ClaimOrdersPage';
+import ReviewOrderPage from './pages/ReviewOrderPage';
 import SlugResolver from './routes/SlugResolver';
 import ScrollToTop from './components/common/ScrollToTop';
 import MetaPixelTracker from './components/common/MetaPixelTracker';
@@ -43,6 +44,7 @@ import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminCartsPage from './pages/admin/AdminCartsPage';
 import AdminProfilePage from './pages/admin/AdminProfilePage';
 import AdminReviewsPage from './pages/admin/AdminReviewsPage';
+import AdminReviewRequestsPage from './pages/admin/AdminReviewRequestsPage';
 
 import { AuthProvider } from './context/AuthContext';
 import { ProductProvider } from './context/ProductContext';
@@ -88,6 +90,7 @@ function App() {
                   <Route path="/checkout" element={<CheckoutPage />} />
                   <Route path="/order/:orderId" element={<GuestOrderPage />} />
                   <Route path="/claim-orders" element={<ClaimOrdersPage />} />
+                  <Route path="/review-order" element={<ReviewOrderPage />} />
                   <Route path="/contact-us" element={<ContactUsPage />} />
                   <Route path="/contact" element={<ContactUsPage />} />
                   <Route path="/payment/result/:merchantOrderId" element={<PaymentResultPage />} />
@@ -190,6 +193,14 @@ function App() {
                     element={
                       <AdminRoute>
                         <AdminBannersPage />
+                      </AdminRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/review-requests"
+                    element={
+                      <AdminRoute>
+                        <AdminReviewRequestsPage />
                       </AdminRoute>
                     }
                   />

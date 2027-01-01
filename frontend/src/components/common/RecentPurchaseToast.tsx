@@ -8,7 +8,7 @@ const VISIBLE_MS = 5500;
 const GAP_MS = 3500;
 const REFRESH_MS = 5 * 60 * 1000;
 
-const HIDDEN_PREFIXES = ['/admin', '/login', '/register', '/forgot-password', '/reset-password', '/change-password'];
+const HIDDEN_PREFIXES = ['/admin', '/login', '/register', '/forgot-password', '/reset-password', '/change-password', '/review-order'];
 
 const shouldHide = (pathname: string) =>
   HIDDEN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

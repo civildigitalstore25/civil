@@ -246,6 +246,8 @@ export const AdminReviewsPage: React.FC = () => {
         <p className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700">
           <ShieldCheck className="h-3 w-3" /> Admin-created
         </p>
+      ) : review.orderRef ? (
+        <p className="truncate text-[11px] text-slate-500">Order {review.orderRef}</p>
       ) : (
         <p className="text-[11px] text-slate-400">Account deleted</p>
       )}

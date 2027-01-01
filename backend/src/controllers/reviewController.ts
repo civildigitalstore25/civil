@@ -73,7 +73,7 @@ interface ReviewInput {
 
 type ValidationResult = { ok: true; value: ReviewInput } | { ok: false; message: string; field: string };
 
-const validateReviewInput = (body: Record<string, unknown>): ValidationResult => {
+export const validateReviewInput = (body: Record<string, unknown>): ValidationResult => {
   const rating = parseRating(body.rating);
   if (rating === null) {
     return { ok: false, field: 'rating', message: 'Please select a star rating between 1 and 5.' };
@@ -107,7 +107,7 @@ const validateDisplayName = (value: unknown): { ok: true; name: string } | { ok:
   return { ok: true, name };
 };
 
-const customerName = (user: IUser): string => {
+export const customerName = (user: IUser): string => {
   const name = cleanName(user.name).slice(0, REVIEW_LIMITS.nameMax);
   return name || 'Customer';
 };

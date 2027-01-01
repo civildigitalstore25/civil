@@ -1,6 +1,6 @@
 import { AUTH } from '../constants/auth.js';
 import { config } from '../config/index.js';
-import { templates, type EmailOrder, type StatusEmailKind } from './emailTemplates.js';
+import { templates, type EmailOrder, type ReviewRequestEmail, type StatusEmailKind } from './emailTemplates.js';
 
 export { escapeHtml } from './emailTemplates.js';
 
@@ -111,6 +111,12 @@ export const sendOrderAccessLinkEmail = (o: EmailOrder) =>
   safely(`order access link ${o.orderId}`, async () => {
     const t = templates.orderAccessLink(o);
     await sendBrevoEmail({ to: [{ email: o.customerEmail, name: o.customerName }], subject: t.subject, html: t.html });
+  });
+
+export const sendReviewRequestEmail = ({ email, ...request }: ReviewRequestEmail & { email: string }) =>
+  safely('review request', async () => {
+    const t = templates.reviewRequest(request);
+    await sendBrevoEmail({ to: [{ email, name: request.name }], subject: t.subject, html: t.html });
   });
 
 /** Throws on failure so the claim endpoint can tell the user. */

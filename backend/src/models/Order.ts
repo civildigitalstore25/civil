@@ -40,6 +40,10 @@ export interface IOrder extends Document {
   isGuest?: boolean;
   /** SHA-256 hashes of the secret guest access tokens (raw tokens are only sent to the browser / email). */
   guestAccessTokenHashes?: string[];
+  /** When the buyer was emailed to ask for a review. */
+  reviewRequestSentAt?: Date | null;
+  /** The buyer asked for no more review emails. */
+  reviewEmailsOff?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -84,6 +88,8 @@ export const Order = model<IOrder>({
     paidAt: { type: 'date' },
     isGuest: { type: 'boolean', default: false, index: true },
     guestAccessTokenHashes: { type: 'array', of: 'string', select: false },
+    reviewRequestSentAt: { type: 'date' },
+    reviewEmailsOff: { type: 'boolean', default: false },
   },
 });
 

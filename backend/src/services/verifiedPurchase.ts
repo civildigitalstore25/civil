@@ -33,8 +33,13 @@ const recheckReviews = async (buyer: IUser, extraFilter: Record<string, unknown>
  * Re-checks the badge on customer reviews of the products in an order, after that order was paid,
  * cancelled or reopened. Best effort: errors are logged and never reach the order flow.
  */
-export const refreshVerifiedPurchases = async (order: Pick<IOrder, 'items' | 'userId' | 'customerEmail'>): Promise<void> => {
+export const refreshVerifiedPurchases = async (order: Pick<IOrder, 'orderId' | 'items' | 'userId' | 'customerEmail' | 'paymentStatus' | 'status'>): Promise<void> => {
   try {
+    // Guest reviews (from the review email) have no account, so they follow their own order.
+    await Review.updateMany(
+      { user: null, isAdminCreated: false, orderRef: order.orderId },
+      { $set: { verifiedPurchase: order.paymentStatus === 'Paid' && order.status !== 'Cancelled' } },
+    );
     const productIds = [...new Set(order.items.map((item) => String(item.productId)))].filter((id) =>
       /^[0-9a-fA-F]{24}$/.test(id),
     );
@@ -52,11 +57,28 @@ export const refreshVerifiedPurchases = async (order: Pick<IOrder, 'items' | 'us
   }
 };
 
+/** Gives reviews written as a guest to the account that now owns the order, unless it already reviewed the product. */
+const adoptGuestReviews = async (buyer: IUser): Promise<void> => {
+  const orders = await Order.find({ userId: buyer._id.toString(), isGuest: true }).select('orderId').lean();
+  if (!orders.length) return;
+  const reviews = await Review.find({
+    user: null,
+    isAdminCreated: false,
+    orderRef: { $in: orders.map((order) => order.orderId) },
+  });
+  for (const review of reviews) {
+    if (await Review.exists({ user: buyer._id, product: review.product })) continue;
+    await Review.updateOne({ _id: review._id }, { $set: { user: buyer._id } });
+  }
+};
+
 /** Re-checks every review of a customer, after guest orders were linked to their account. Best effort. */
 export const refreshVerifiedPurchasesForUser = async (userId: string): Promise<void> => {
   try {
     const buyer = await User.findById(userId);
-    if (buyer) await recheckReviews(buyer);
+    if (!buyer) return;
+    await adoptGuestReviews(buyer);
+    await recheckReviews(buyer);
   } catch (error) {
     console.error('Verified-purchase refresh failed:', error);
   }

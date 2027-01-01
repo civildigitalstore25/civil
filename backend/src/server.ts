@@ -1,10 +1,12 @@
 import app from './app.js';
 import { config } from './config/index.js';
 import { ensureDbReady } from './config/db.js';
+import { startReviewRequests } from './services/reviewRequests.js';
 
 const startServer = async () => {
   try {
     await ensureDbReady();
+    startReviewRequests();
 
     // Behind nginx on the VPS: listen on loopback only (HOST overrides).
     app.listen(config.port, config.host, () => {

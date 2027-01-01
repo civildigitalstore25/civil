@@ -160,6 +160,16 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ mobileOpen, setMobil
       ),
     },
     {
+      key: 'review-requests',
+      name: 'Review Emails',
+      path: '/admin/review-requests',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+      ),
+    },
+    {
       key: 'users',
       name: 'User Management',
       path: '/admin/users',
@@ -204,6 +214,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ mobileOpen, setMobil
     }
     if (item.key === 'whatsapp-popup') {
       return currentUser.permissions.includes(item.key) || currentUser.permissions.includes('banners');
+    }
+    if (item.key === 'review-requests') {
+      return currentUser.permissions.includes('reviews') || currentUser.permissions.includes('products');
     }
     if (item.key === 'banners' || item.key === 'blog' || item.key === 'draft-products' || item.key === 'reviews') {
       return currentUser.permissions.includes(item.key) || currentUser.permissions.includes('products');

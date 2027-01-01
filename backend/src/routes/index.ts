@@ -12,6 +12,7 @@ import contactRoutes from './contactRoutes.js';
 import reviewRoutes from './reviewRoutes.js';
 import cartRoutes from './cartRoutes.js';
 import communityPopupRoutes from './communityPopupRoutes.js';
+import reviewRequestRoutes from './reviewRequestRoutes.js';
 
 const router = Router();
 
@@ -27,6 +28,7 @@ router.use('/downloads', downloadRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/contact', contactRoutes);
 router.use('/reviews', reviewRoutes);
+router.use('/review-requests', reviewRequestRoutes);
 router.use('/cart', cartRoutes);
 router.use('/community-popup', communityPopupRoutes);
 

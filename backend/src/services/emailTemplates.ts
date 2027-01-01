@@ -68,6 +68,24 @@ export interface EmailOrder {
   orderUrl?: string;
 }
 
+export interface ReviewRequestEmail {
+  name: string;
+  products: Array<{ id: string; name: string }>;
+  /** Private link to the review page, no login needed. */
+  reviewUrl: string;
+}
+
+/** One product with five stars. Each star opens the review page with that rating chosen. */
+const reviewRow = (product: { id: string; name: string }, reviewUrl: string): string => {
+  const stars = [1, 2, 3, 4, 5]
+    .map(
+      (rating) =>
+        `<a href="${escapeHtml(`${reviewUrl}&product=${product.id}&rating=${rating}`)}" title="${rating} out of 5" style="color:${BRAND};text-decoration:none;font-size:34px;line-height:44px;padding:0 5px;">&#9734;</a>`,
+    )
+    .join('');
+  return `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin:0 0 12px;text-align:center;"><p style="margin:0 0 4px;font-weight:bold;">${escapeHtml(product.name)}</p><div>${stars}</div><p style="margin:0;font-size:12px;color:#64748b;">1 star is poor, 5 stars is excellent</p></div>`;
+};
+
 const orderLink = (o: EmailOrder) => o.orderUrl || `${siteUrl()}/account/orders`;
 
 export const orderTable = (order: EmailOrder): string => {
@@ -149,6 +167,16 @@ export const templates = {
       title: 'Your download link',
       preheader: `Download the files for order #${o.orderId}`,
       bodyHtml: `<p>Hi ${escapeHtml(o.customerName)},</p><p>Here is the link to view and download the files for your order <strong>#${escapeHtml(o.orderId)}</strong>.</p>${orderTable(o)}${button(orderLink(o), 'View my order & download files')}<p style="font-size:12px;color:#64748b;">Keep this link private - anyone with it can download your files.</p>`,
+    }),
+  }),
+
+  /** Sent once per order, a few days after delivery. */
+  reviewRequest: ({ name, products, reviewUrl }: ReviewRequestEmail) => ({
+    subject: products.length === 1 ? `How is ${products[0]!.name} working for you?` : 'How are your purchases working for you?',
+    html: renderLayout({
+      title: 'How did we do?',
+      preheader: 'Tap a star to leave a short review.',
+      bodyHtml: `<p>Hi ${escapeHtml(name)},</p><p>Thank you for buying from ${escapeHtml(config.brevoSenderName)}. Your honest review helps other engineers and architects choose. Tap a star to start. It takes about a minute, and you do not need to log in.</p>${products.map((product) => reviewRow(product, reviewUrl)).join('')}<p>Is something not working? <a href="${escapeHtml(siteUrl())}/contact-us" style="color:${BRAND};">Contact us</a> and we will help you.</p><p style="font-size:12px;color:#64748b;">We send this once for each order. <a href="${escapeHtml(`${reviewUrl}&stop=1`)}" style="color:#64748b;">Stop review emails</a></p>`,
     }),
   }),
 
