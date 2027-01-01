@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import type { Coupon, CouponFormData, CouponValidationResult } from '../types/coupon';
 import { couponService } from '../services/couponService';
 
@@ -37,11 +37,6 @@ export const CouponProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setIsLoading(false);
     }
   }, []);
-
-  // Fetch from backend on initial mount
-  useEffect(() => {
-    void refreshCoupons();
-  }, [refreshCoupons]);
 
   const getCouponById = useCallback(
     (id: string) => coupons.find((c) => c.id === id || c._id === id),

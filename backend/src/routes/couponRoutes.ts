@@ -15,9 +15,9 @@ const router = Router();
 // Public / User checkout route
 router.post('/validate', validateCoupon);
 
-// Admin routes
-router.get('/', getCoupons);
-router.get('/:id', getCouponById);
+// Admin routes. Reading is admin-only too: the list holds every coupon code.
+router.get('/', authenticate, authorizeRoles('admin', 'superadmin'), getCoupons);
+router.get('/:id', authenticate, authorizeRoles('admin', 'superadmin'), getCouponById);
 router.post('/', authenticate, authorizeRoles('admin', 'superadmin'), createCoupon);
 router.put('/:id', authenticate, authorizeRoles('admin', 'superadmin'), updateCoupon);
 router.delete('/:id', authenticate, authorizeRoles('admin', 'superadmin'), deleteCoupon);

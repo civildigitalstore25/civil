@@ -2,7 +2,7 @@ import { STORAGE_KEYS, storageService } from './storageService';
 import type { Coupon, CouponFormData, CouponValidationResult } from '../types/coupon';
 import { apiRequest } from './apiClient';
 
-// Helper to sanitize coupons from local cache, filtering out legacy mock entries
+// Helper to sanitize coupons, filtering out legacy mock entries
 const sanitizeCoupons = (coupons: Coupon[]): Coupon[] => {
   if (!Array.isArray(coupons)) return [];
   return coupons.filter(
@@ -32,28 +32,24 @@ const mapBackendCoupon = (raw: any): Coupon => ({
   updatedAt: raw.updatedAt ? new Date(raw.updatedAt).toISOString() : undefined,
 });
 
+// Kept in memory only, so coupon codes never stay in the browser's storage.
+let loadedCoupons: Coupon[] = [];
+
+// Earlier versions saved every coupon code in each visitor's browser.
+storageService.removeItem(STORAGE_KEYS.COUPONS);
+
 export const couponService = {
-  /**
-   * Returns locally cached coupons (sanitized to remove any legacy hardcoded entries).
-   * Defaults to empty array — no default or hardcoded coupons.
-   */
+  /** The coupons loaded by an admin page. Empty for shoppers, who never receive the list. */
   getCoupons(): Coupon[] {
-    const stored = storageService.getItem<Coupon[]>(STORAGE_KEYS.COUPONS, []);
-    const clean = sanitizeCoupons(stored);
-    if (stored && clean.length !== stored.length) {
-      storageService.setItem<Coupon[]>(STORAGE_KEYS.COUPONS, clean);
-    }
-    return clean;
+    return loadedCoupons;
   },
 
   saveCoupons(coupons: Coupon[]): void {
-    const clean = sanitizeCoupons(coupons);
-    storageService.setItem<Coupon[]>(STORAGE_KEYS.COUPONS, clean);
+    loadedCoupons = sanitizeCoupons(coupons);
   },
 
   /**
-   * Fetches the real coupons from the backend database.
-   * Updates local storage cache and returns the fresh list.
+   * Fetches the real coupons from the backend database (admins only).
    */
   async fetchCoupons(): Promise<Coupon[]> {
     try {
@@ -66,7 +62,7 @@ export const couponService = {
         return clean;
       }
     } catch {
-      // Backend unavailable; fallback to sanitized local cache
+      // Backend unavailable; keep the list loaded earlier
     }
     return this.getCoupons();
   },
@@ -319,65 +315,7 @@ export const couponService = {
         message: data?.message || 'Invalid coupon code. Please check and try again.',
       };
     } catch {
-      // Backend unreachable: validate against local active coupons
-      const coupon = this.getCouponByCode(clean);
-
-      if (!coupon) {
-        return { valid: false, message: 'Invalid coupon code. Please check and try again.' };
-      }
-
-      if (coupon.status !== 'active') {
-        return { valid: false, message: 'This coupon code is currently inactive.' };
-      }
-
-      const todayStr = new Date().toISOString().split('T')[0];
-      if (coupon.validFrom && todayStr < coupon.validFrom) {
-        return { valid: false, message: 'This coupon is not yet active.' };
-      }
-
-      if (coupon.validTo && todayStr > coupon.validTo) {
-        return { valid: false, message: 'This coupon has expired.' };
-      }
-
-      if (coupon.usageLimit && coupon.usageCount >= coupon.usageLimit) {
-        return { valid: false, message: 'This coupon usage limit has been reached.' };
-      }
-
-      let eligibleSubtotal = calculatedSubtotal;
-      if (coupon.applicableProducts && coupon.applicableProducts.length > 0) {
-        const eligibleItems = cartItems.filter((item) => {
-          const baseId = item.productId.split('::')[0] || '';
-          return coupon.applicableProducts.includes(item.productId) || coupon.applicableProducts.includes(baseId);
-        });
-
-        if (eligibleItems.length === 0) {
-          return {
-            valid: false,
-            message: 'This coupon is not applicable to any items currently in your cart.',
-          };
-        }
-        eligibleSubtotal = eligibleItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-      }
-
-      let discountAmount = 0;
-      if (coupon.discountType === 'percentage') {
-        discountAmount = Math.round((eligibleSubtotal * coupon.discountValue) / 100);
-      } else {
-        discountAmount = Math.min(eligibleSubtotal, coupon.discountValue);
-      }
-
-      return {
-        valid: true,
-        coupon: {
-          id: coupon.id,
-          code: coupon.code,
-          name: coupon.name,
-          discountType: coupon.discountType,
-          discountValue: coupon.discountValue,
-          discountAmount,
-        },
-        message: `Coupon "${coupon.code}" applied successfully!`,
-      };
+      return { valid: false, message: 'Could not check the coupon right now. Please try again.' };
     }
   },
 };
