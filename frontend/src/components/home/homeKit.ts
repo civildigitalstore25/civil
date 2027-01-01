@@ -22,16 +22,6 @@ export const BANNER_JOBS = [
   { slug: 'bar-bending-schedule-bbs', job: 'Learn bar bending schedules' },
 ] as const;
 
-/** The estimating sheets offered together, in the order a building goes up. */
-export const KIT_SHEETS = [
-  { slug: 'footing-steel-quantity-calculation-excel-sheet', label: 'Footing steel' },
-  { slug: 'steel-quantity-calculation-of-column-excel-sheet', label: 'Column steel' },
-  { slug: 'one-way-slab-steel-quantity-calculation-excel-sheet-bbs', label: 'One-way slab steel' },
-  { slug: 'two-way-slab-steel-quantity-calculation-excel-sheet-bbs', label: 'Two-way slab steel' },
-  { slug: 'rcc-rate-analysis-excel-sheet-beam-slab-quantity-calculator', label: 'RCC rates, beam and slab' },
-  { slug: 'rate-analysis-excel-sheet-material-quantity-calculator', label: 'Rates and material quantities' },
-] as const;
-
 /** On sale, in stock and priced, so the banner's Buy now button works. */
 export const canShowInBanner = (product: Product) =>
   product.status !== 'inactive' && product.status !== 'draft' && !product.isOutOfStock && lowestPriceOf(product) > 0;
@@ -76,20 +66,3 @@ export const pickedEntries = (products: Product[], picks: BannerPick[]): BannerE
   });
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
-
-const CUBIC_FEET_PER_CUBIC_METRE = 35.315;
-const CEMENT_BAG_CUBIC_METRES = 0.0347;
-const DRY_VOLUME_FACTOR = 1.54;
-/** M20 nominal mix, cement : sand : aggregate. */
-const MIX = { cement: 1, sand: 1.5, aggregate: 3 };
-
-export const slabConcrete = (lengthM: number, widthM: number, thicknessMm: number) => {
-  const volume = (lengthM * widthM * thicknessMm) / 1000;
-  const part = (volume * DRY_VOLUME_FACTOR) / (MIX.cement + MIX.sand + MIX.aggregate);
-  return {
-    volume,
-    cementBags: Math.ceil((part * MIX.cement) / CEMENT_BAG_CUBIC_METRES),
-    sandCft: Math.round(part * MIX.sand * CUBIC_FEET_PER_CUBIC_METRE),
-    aggregateCft: Math.round(part * MIX.aggregate * CUBIC_FEET_PER_CUBIC_METRE),
-  };
-};
