@@ -3,6 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 import {
   getProductReviews,
   getRecentReviews,
+  getAllReviews,
   getMyProductReview,
   getMyReviewsForProducts,
   createReview,
@@ -39,6 +40,7 @@ router.delete('/admin/:reviewId', ...admin, deleteReview);
 
 // Public
 router.get('/recent', getRecentReviews);
+router.get('/all', getAllReviews);
 // optionalAuthenticate: admins additionally receive isAdminCreated so they can edit reviews from the product page.
 router.get('/product/:productId', optionalAuthenticate, getProductReviews);
 

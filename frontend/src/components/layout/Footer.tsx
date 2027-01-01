@@ -80,6 +80,12 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/reviews" className="hover:text-[#F5A623] transition-colors flex items-center gap-1.5 group">
+                  <span className="hidden sm:inline text-[#F5A623] opacity-0 group-hover:opacity-100 transition-opacity">›</span>
+                  Customer Reviews
+                </Link>
+              </li>
+              <li>
                 <Link to="/contact-us" className="hover:text-[#F5A623] transition-colors flex items-center gap-1.5 group">
                   <span className="hidden sm:inline text-[#F5A623] opacity-0 group-hover:opacity-100 transition-opacity">›</span>
                   Contact Us

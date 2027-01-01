@@ -19,6 +19,7 @@ import MyOrdersPage from './pages/account/MyOrdersPage';
 import OrderDetailsPage from './pages/account/OrderDetailsPage';
 import GuestOrderPage from './pages/GuestOrderPage';
 import ClaimOrdersPage from './pages/account/ClaimOrdersPage';
+import ReviewsPage from './pages/ReviewsPage';
 import ReviewOrderPage from './pages/ReviewOrderPage';
 import SlugResolver from './routes/SlugResolver';
 import ScrollToTop from './components/common/ScrollToTop';
@@ -93,6 +94,8 @@ function App() {
                   <Route path="/checkout" element={<CheckoutPage />} />
                   <Route path="/order/:orderId" element={<GuestOrderPage />} />
                   <Route path="/claim-orders" element={<ClaimOrdersPage />} />
+                  <Route path="/reviews" element={<ReviewsPage />} />
+                  <Route path="/customer-reviews" element={<Navigate to="/reviews" replace />} />
                   <Route path="/review-order" element={<ReviewOrderPage />} />
                   <Route path="/contact-us" element={<ContactUsPage />} />
                   <Route path="/contact" element={<ContactUsPage />} />

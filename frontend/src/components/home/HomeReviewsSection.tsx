@@ -119,6 +119,15 @@ export const HomeReviewsSection: React.FC = () => {
           </div>
         </div>
 
+        <div className="text-center">
+          <Link
+            to="/reviews"
+            className="inline-flex h-11 items-center justify-center rounded-xl border border-[#F5A623] bg-white px-6 text-sm font-bold text-[#B45309] transition hover:bg-[#F5A623] hover:text-slate-900"
+          >
+            See all reviews
+          </Link>
+        </div>
+
       </div>
     </section>
   );

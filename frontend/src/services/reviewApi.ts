@@ -5,11 +5,13 @@ import type {
   OwnReview,
   PublicReview,
   RecentReview,
+  ReviewedProduct,
   ReviewInput,
   ReviewPagination,
   ReviewSort,
   ReviewStatus,
   ReviewSummary,
+  StoreReview,
 } from '../types/review';
 
 /** Result of every review API call. `status` is the HTTP status (0 = network failure). */
@@ -117,6 +119,19 @@ export const reviewApi = {
 
   getRecent(limit = 6) {
     return call<{ reviews: RecentReview[] }>(`/reviews/recent${qs({ limit })}`);
+  },
+
+  /** Every approved review in the store, each with its product (reviews page). */
+  getAll(
+    params: { page?: number; limit?: number; sort?: ReviewSort; rating?: number; verifiedOnly?: boolean; product?: string } = {},
+  ) {
+    const { verifiedOnly, ...rest } = params;
+    return call<{
+      reviews: StoreReview[];
+      summary: ReviewSummary;
+      products: ReviewedProduct[];
+      pagination: ReviewPagination;
+    }>(`/reviews/all${qs({ ...rest, rating: rest.rating || undefined, verified: verifiedOnly ? 1 : undefined })}`);
   },
 
   getMine(productId: string) {

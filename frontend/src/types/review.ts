@@ -31,6 +31,17 @@ export interface RecentReview extends PublicReview {
   product: { name: string; slug: string };
 }
 
+/** A review on the public reviews page, with the product it belongs to. */
+export interface StoreReview extends PublicReview {
+  product: { name: string; slug: string; image: string };
+}
+
+export interface ReviewedProduct {
+  name: string;
+  slug: string;
+  reviewCount: number;
+}
+
 export interface AdminReview extends OwnReview {
   isAdminCreated: boolean;
   orderRef: string;

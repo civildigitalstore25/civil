@@ -5,6 +5,7 @@ const links = [
   { to: '/', label: 'Home', match: (path: string) => path === '/' },
   { to: '/products', label: 'All Products', match: (path: string) => path.startsWith('/products') },
   { to: '/#softwares', label: 'Categories', match: () => false },
+  { to: '/reviews', label: 'Reviews', match: (path: string) => path === '/reviews' || path === '/reviews/' },
   { to: '/blog', label: 'Blog', match: (path: string) => path === '/blog' || path.startsWith('/blog/') },
   { to: '/contact', label: 'Contact Us', match: (path: string) => path.startsWith('/contact') },
 ] as const;

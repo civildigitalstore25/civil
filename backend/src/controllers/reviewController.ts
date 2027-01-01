@@ -127,8 +127,8 @@ const emptySummary = (): RatingSummary => ({
   distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
 });
 
-const buildSummary = async (productId: ObjectId): Promise<RatingSummary> => {
-  const rows = (await Review.countBy({ product: productId, status: 'approved' }, ['rating', 'verifiedPurchase'])).map((row) => ({
+const summarise = (groups: { key: Record<string, unknown>; count: number }[]): RatingSummary => {
+  const rows = groups.map((row) => ({
     _id: Number(row.key.rating),
     verified: row.key.verifiedPurchase === true,
     count: row.count,
@@ -147,6 +147,9 @@ const buildSummary = async (productId: ObjectId): Promise<RatingSummary> => {
   summary.averageRating = summary.totalReviews ? Math.round((sum / summary.totalReviews) * 10) / 10 : 0;
   return summary;
 };
+
+const buildSummary = async (productId: ObjectId): Promise<RatingSummary> =>
+  summarise(await Review.countBy({ product: productId, status: 'approved' }, ['rating', 'verifiedPurchase']));
 
 /** Keep Product.rating / Product.reviewCount (used by product cards & filters) in sync with approved reviews. */
 const syncProductRating = async (productId: ObjectId): Promise<void> => {
@@ -290,6 +293,77 @@ export const getRecentReviews = async (req: AuthRequest, res: Response): Promise
         return { ...publicReview(review), product: { name: product.name || '', slug: product.slug || '' } };
       });
     res.json({ success: true, reviews: visible });
+  } catch (error) {
+    handleUnexpected(res, error, 'Unable to load reviews right now.');
+  }
+};
+
+/**
+ * GET /api/reviews/all - every approved review of the products on sale, with its product (public reviews page).
+ * The summary and product list always cover all of them; the filters only change the list.
+ */
+export const getAllReviews = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const page = queryInt(req.query.page, 1, 1, 10_000);
+    const limit = queryInt(req.query.limit, 12, 1, 50);
+    const sort = SORTS[queryString(req.query.sort)] ?? SORTS.newest!;
+    const ratingFilter = parseRating(req.query.rating);
+    const productSlug = queryString(req.query.product).toLowerCase();
+
+    const rows = await Review.countBy({ status: 'approved' }, ['product', 'rating', 'verifiedPurchase']);
+    const reviewedIds = [...new Set(rows.map((row) => String(row.key.product)))];
+    const products = reviewedIds.length
+      ? await Product.find({ _id: { $in: reviewedIds }, status: 'active' }).select('_id name slug images imageUrl').lean()
+      : [];
+
+    const byId = new Map(
+      products.map((product) => [
+        String(product._id),
+        {
+          name: String(product.name || ''),
+          slug: String(product.slug || ''),
+          image: product.images?.[0] || product.imageUrl || '',
+          reviewCount: 0,
+        },
+      ]),
+    );
+    const summary = summarise(rows.filter((row) => byId.has(String(row.key.product))));
+    for (const row of rows) {
+      const product = byId.get(String(row.key.product));
+      if (product) product.reviewCount += row.count;
+    }
+
+    const listedIds = [...byId.keys()].filter((id) => !productSlug || byId.get(id)!.slug === productSlug);
+    const filter: Record<string, unknown> = { product: { $in: listedIds }, status: 'approved' };
+    if (ratingFilter !== null) filter.rating = ratingFilter;
+    if (queryString(req.query.verified) === '1') filter.verifiedPurchase = true;
+
+    const [reviews, total] = listedIds.length
+      ? await Promise.all([
+          // _id breaks ties, so reviews with the same date never repeat or go missing between pages.
+          Review.find(filter).sort({ ...sort, _id: -1 }).skip((page - 1) * limit).limit(limit),
+          Review.countDocuments(filter),
+        ])
+      : [[], 0];
+
+    res.json({
+      success: true,
+      reviews: reviews.map((review) => {
+        const { name, slug, image } = byId.get(String(review.product))!;
+        return { ...publicReview(review), product: { name, slug, image } };
+      }),
+      summary,
+      products: [...byId.values()]
+        .map(({ name, slug, reviewCount }) => ({ name, slug, reviewCount }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.max(1, Math.ceil(total / limit)),
+        hasMore: page * limit < total,
+      },
+    });
   } catch (error) {
     handleUnexpected(res, error, 'Unable to load reviews right now.');
   }
