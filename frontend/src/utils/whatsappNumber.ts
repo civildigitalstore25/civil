@@ -1,7 +1,6 @@
 import {
   getCountries,
   getCountryCallingCode,
-  isSupportedCountry,
   parsePhoneNumberFromString,
   type CountryCode,
 } from 'libphonenumber-js/min';
@@ -20,8 +19,6 @@ const regionNames =
 export const COUNTRY_OPTIONS = getCountries()
   .map((code) => ({ code, name: regionNames?.of(code) || code, dialCode: getCountryCallingCode(code) }))
   .sort((a, b) => (a.code === 'IN' ? -1 : b.code === 'IN' ? 1 : a.name.localeCompare(b.name)));
-
-export const toCountryCode = (value: string): CountryCode | '' => (isSupportedCountry(value) ? value : '');
 
 /** Splits a full "+91..." number into country and number. Anything else is kept as typed, country unchanged. */
 export const splitWhatsAppNumber = (raw: string, country: CountryCode | '' = ''): WhatsAppNumberValue => {
