@@ -26,6 +26,7 @@ import SlugResolver from './routes/SlugResolver';
 import ScrollToTop from './components/common/ScrollToTop';
 import MetaPixelTracker from './components/common/MetaPixelTracker';
 import RecentPurchaseToast from './components/common/RecentPurchaseToast';
+import FriendWelcome from './components/common/FriendWelcome';
 import CommunityPopup from './components/common/CommunityPopup';
 
 import ProtectedRoute from './components/auth/ProtectedRoute';
@@ -39,6 +40,8 @@ import AddProductPage from './pages/admin/AddProductPage';
 import EditProductPage from './pages/admin/EditProductPage';
 import AdminCatalogPage from './pages/admin/AdminCatalogPage';
 import AdminBannersPage from './pages/admin/AdminBannersPage';
+import AdminSalesOffersPage from './pages/admin/AdminSalesOffersPage';
+import ReferPage from './pages/ReferPage';
 import AdminCommunityPopupPage from './pages/admin/AdminCommunityPopupPage';
 import AdminSubscribersPage from './pages/admin/AdminSubscribersPage';
 import AdminBlogPage from './pages/admin/AdminBlogPage';
@@ -73,6 +76,7 @@ function App() {
                 <MetaPixelTracker />
                 <RecentPurchaseToast />
                 <CommunityPopup />
+                <FriendWelcome />
                 <Routes>
                   {/* Public General Routes */}
                   <Route path="/" element={<HomePage />} />
@@ -96,6 +100,7 @@ function App() {
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
                   <Route path="/cart" element={<CartPage />} />
                   {/* Signed-in users or guests (?guest=1); CheckoutPage sends others to /login */}
+                  <Route path="/refer" element={<ReferPage />} />
                   <Route path="/checkout" element={<CheckoutPage />} />
                   <Route path="/order/:orderId" element={<GuestOrderPage />} />
                   <Route path="/claim-orders" element={<ClaimOrdersPage />} />
@@ -216,6 +221,14 @@ function App() {
                     element={
                       <AdminRoute>
                         <AdminReviewRequestsPage />
+                      </AdminRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/sales-offers"
+                    element={
+                      <AdminRoute>
+                        <AdminSalesOffersPage />
                       </AdminRoute>
                     }
                   />

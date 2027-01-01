@@ -48,6 +48,7 @@ const SECTIONS: { match: RegExp; meta: SectionMeta }[] = [
   { match: /^\/admin\/blog/, meta: { section: 'Blog Posts', description: 'Write and publish posts for the store blog', icon: PencilLine, tone: 'bg-amber-50 text-[#F5A000] ring-amber-100' } },
   { match: /^\/admin\/catalog/, meta: { section: 'Brands & Categories', description: 'Brands and the categories inside them', icon: FolderTree, tone: 'bg-indigo-50 text-indigo-600 ring-indigo-100' } },
   { match: /^\/admin\/coupons/, meta: { section: 'Coupons', description: 'Discount codes for your digital products', icon: Tag, tone: 'bg-rose-50 text-rose-600 ring-rose-100' } },
+  { match: /^\/admin\/sales-offers/, meta: { section: 'Sales Offers', description: 'Checkout add-on, next-order coupon and refer a friend', icon: Tag, tone: 'bg-amber-50 text-amber-700 ring-amber-100' } },
   { match: /^\/admin\/orders/, meta: { section: 'Orders', description: 'Track payments, fulfilment and downloads', icon: ShoppingBag, tone: 'bg-emerald-50 text-emerald-600 ring-emerald-100' } },
   { match: /^\/admin\/carts/, meta: { section: 'Carts', description: 'Customers with products waiting in cart', icon: ShoppingCart, tone: 'bg-orange-50 text-orange-600 ring-orange-100' } },
   { match: /^\/admin\/reviews/, meta: { section: 'Reviews', description: 'Moderate and publish product reviews', icon: Star, tone: 'bg-yellow-50 text-yellow-600 ring-yellow-100' } },

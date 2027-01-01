@@ -10,6 +10,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/authService';
 import { paymentService } from '../services/paymentService';
+import CheckoutAddOn from '../components/cart/CheckoutAddOn';
 import CouponCard from '../components/cart/CouponCard';
 import WhatsAppNumberField from '../components/cart/WhatsAppNumberField';
 import { readWhatsAppNumber, splitWhatsAppNumber } from '../utils/whatsappNumber';
@@ -181,6 +182,11 @@ export const CheckoutPage: React.FC = () => {
         navigate('/login', { state: { from: location }, replace: true });
         return;
       }
+      // The friend discount turned out not to be for this customer: show the full price before they pay.
+      if (appliedCoupon?.code.startsWith('FRIEND-') && /friend/i.test(message)) {
+        removeCoupon();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       setError(message);
       setIsProcessing(false);
     }
@@ -293,6 +299,8 @@ export const CheckoutPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
+
+                <CheckoutAddOn />
 
                 <div className="flex items-center gap-2 p-3.5 rounded-2xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                   <span>Secure payment via PhonePe (UPI, Cards, Net Banking). You will be redirected to complete the payment.</span>

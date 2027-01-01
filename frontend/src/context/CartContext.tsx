@@ -6,6 +6,7 @@ import { couponService } from '../services/couponService';
 import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../hooks/useAuth';
 import { isScheduleActive } from '../utils/productDisplay';
+import { FRIEND_LINK_EVENT, forgetFriendCode, readFriendCode } from '../utils/friendLink';
 import { trackAddToCart } from '../utils/storeAnalytics';
 import posthog, { isPostHogEnabled } from '../posthog';
 
@@ -247,6 +248,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCartItems([]);
     cartService.clearCart();
     setAppliedCoupon(null);
+    forgetFriendCode();
     if (isAuthenticated && currentUser?.id) {
       void cartService.clearServerCart();
     }
@@ -283,7 +285,24 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
+    forgetFriendCode();
   };
+
+  // A visitor who came through a friend's link gets that discount without typing anything.
+  const [friendLinks, setFriendLinks] = useState(0);
+  useEffect(() => {
+    const noticed = () => setFriendLinks((count) => count + 1);
+    window.addEventListener(FRIEND_LINK_EVENT, noticed);
+    return () => window.removeEventListener(FRIEND_LINK_EVENT, noticed);
+  }, []);
+  const hasItems = cartItems.length > 0;
+  const hasCoupon = Boolean(appliedCoupon);
+  useEffect(() => {
+    const code = hasItems && !hasCoupon ? readFriendCode() : null;
+    if (code) void applyCoupon(code);
+    // Tried again when the customer signs in, because a returning customer does not get it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasItems, hasCoupon, friendLinks, currentUser?.id]);
 
   const summary = useMemo<CartSummary>(() => {
     const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);

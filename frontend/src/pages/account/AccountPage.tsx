@@ -5,6 +5,7 @@ import Header from '../../components/layout/Header';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
 import WhatsAppButton from '../../components/common/WhatsAppButton';
+import ReferFriendCard from '../../components/referral/ReferFriendCard';
 import { useAuth } from '../../hooks/useAuth';
 
 export const AccountPage: React.FC = () => {
@@ -120,6 +121,8 @@ export const AccountPage: React.FC = () => {
             </button>
           </div>
         </div>
+
+        <ReferFriendCard />
 
         {/* Profile Settings Form */}
         <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">

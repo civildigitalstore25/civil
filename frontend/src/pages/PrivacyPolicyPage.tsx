@@ -19,7 +19,7 @@ export const PrivacyPolicyPage: React.FC = () => (
     title="Privacy Policy"
     description="What personal details Civil DigitalStore collects, why, who receives them, and how to see, correct or delete yours."
     path={POLICY_PATHS.privacy}
-    updated="1 January 2027"
+    updated="2 January 2027"
     summary="We use your details to deliver your order and support you, and to understand and advertise our store. We do not sell your personal details, and we never see your card number or UPI PIN."
   >
     <PolicySection title="Who we are">
@@ -36,6 +36,7 @@ export const PrivacyPolicyPage: React.FC = () => (
           <><b>Cart:</b> the products in your cart, if you are signed in.</>,
           <><b>Messages and reviews:</b> what you write to us, and the reviews you post.</>,
           <><b>Email signup:</b> your email address and the product page you were on, if you subscribe to our deals and updates.</>,
+          <><b>Refer a friend:</b> your name and email address, to make your link and send your coupon. If you open a friend’s link, your browser remembers it for 30 days. The person who shared it learns only that a friend ordered, not who or what.</>,
           <><b>Store visits:</b> the pages and products you view, what you add to your cart or buy, and details of your device and browser.</>,
         ]}
       />

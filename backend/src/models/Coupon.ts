@@ -1,6 +1,8 @@
 import { model, type Document } from '../db/odm.js';
 
 export type DiscountType = 'percentage' | 'fixed';
+/** Empty for coupons made by an admin. The others are personal and made by the store. */
+export type CouponSource = '' | 'next-order' | 'referral';
 export type CouponStatus = 'active' | 'inactive';
 
 export interface ICoupon extends Document {
@@ -16,6 +18,11 @@ export interface ICoupon extends Document {
   applicableProducts: string[];
   applicableCategories?: string[];
   status: CouponStatus;
+  source: CouponSource;
+  /** The order that earned this coupon. */
+  orderRef: string;
+  ownerEmail: string;
+  emailedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -37,6 +44,10 @@ export const Coupon = model<ICoupon>({
     applicableProducts: { type: 'array', of: 'string', default: () => [] },
     applicableCategories: { type: 'array', of: 'string', default: () => [] },
     status: { type: 'string', enum: ['active', 'inactive'], default: 'active' },
+    source: { type: 'string', enum: ['', 'next-order', 'referral'], default: '', index: true },
+    orderRef: { type: 'string', default: '', index: true },
+    ownerEmail: { type: 'string', default: '', lowercase: true, trim: true },
+    emailedAt: { type: 'date' },
   },
 });
 

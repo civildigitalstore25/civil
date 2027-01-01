@@ -49,6 +49,19 @@ ${opts.bodyHtml}
 export const button = (href: string, label: string) =>
   `<p style="margin:24px 0;text-align:center;"><a href="${escapeHtml(href)}" style="background:${BRAND};color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:10px;display:inline-block;">${escapeHtml(label)}</a></p>`;
 
+/** Extras at the end of the confirmation email. */
+export interface OrderEmailOffers {
+  nextOrder?: { code: string; percent: number; validTo: Date };
+  referral?: { url: string; friendPercent: number; rewardPercent: number };
+}
+
+export interface ReferralRewardEmail {
+  name: string;
+  code: string;
+  percent: number;
+  validTo: Date;
+}
+
 export interface EmailOrder {
   orderId: string;
   customerName: string;
@@ -66,6 +79,7 @@ export interface EmailOrder {
   createdAt?: Date | string;
   /** Where the customer views / downloads the order. Guest orders get a secret no-login link. */
   orderUrl?: string;
+  offers?: OrderEmailOffers;
 }
 
 export interface ReviewRequestEmail {
@@ -85,6 +99,26 @@ const reviewRow = (product: { id: string; name: string }, reviewUrl: string): st
     .join('');
   return `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin:0 0 12px;text-align:center;"><p style="margin:0 0 4px;font-weight:bold;">${escapeHtml(product.name)}</p><div>${stars}</div><p style="margin:0;font-size:12px;color:#64748b;">1 star is poor, 5 stars is excellent</p></div>`;
 };
+
+const longDate = (date: Date) =>
+  new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+
+const couponBox = (title: string, code: string, note: string) =>
+  `<div style="border:2px dashed ${BRAND};border-radius:10px;padding:16px;margin:0 0 16px;text-align:center;"><p style="margin:0 0 8px;font-weight:bold;">${escapeHtml(title)}</p><p style="margin:0 0 8px;font-size:22px;font-weight:bold;letter-spacing:1px;font-family:Consolas,Menlo,monospace;">${escapeHtml(code)}</p><p style="margin:0;font-size:12px;color:#64748b;">${escapeHtml(note)}</p></div>`;
+
+const offersHtml = ({ nextOrder, referral }: OrderEmailOffers = {}): string =>
+  [
+    nextOrder &&
+      couponBox(
+        `${nextOrder.percent}% off your next order`,
+        nextOrder.code,
+        `Enter this code at checkout. One use, until ${longDate(nextOrder.validTo)}.`,
+      ),
+    referral &&
+      `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin:0 0 16px;text-align:center;"><p style="margin:0 0 8px;font-weight:bold;">Know someone who needs our files?</p><p style="margin:0 0 8px;">Share your link. They get ${referral.friendPercent}% off their first order, and you get a ${referral.rewardPercent}% coupon when they buy.</p><p style="margin:0;word-break:break-all;"><a href="${escapeHtml(referral.url)}" style="color:#B45309;font-weight:bold;">${escapeHtml(referral.url)}</a></p></div>`,
+  ]
+    .filter(Boolean)
+    .join('');
 
 const orderLink = (o: EmailOrder) => o.orderUrl || `${siteUrl()}/account/orders`;
 
@@ -135,7 +169,7 @@ export const templates = {
     html: renderLayout({
       title: 'Thank you for your order!',
       preheader: `Your order #${o.orderId} is confirmed.`,
-      bodyHtml: `<p>Hi ${escapeHtml(o.customerName)},</p><p>We have received your payment. Your order <strong>#${escapeHtml(o.orderId)}</strong> is confirmed and your downloads are ready.</p>${orderTable(o)}${button(orderLink(o), 'View my order & download files')}${o.orderUrl && !o.orderUrl.endsWith('/account/orders') ? `<p style="font-size:12px;color:#64748b;">This is your private download link - keep this email safe and do not share it. You can download your files any time with it, no login needed.</p>` : ''}<p>Need help? Just reply to this email or contact us from our website.</p>`,
+      bodyHtml: `<p>Hi ${escapeHtml(o.customerName)},</p><p>We have received your payment. Your order <strong>#${escapeHtml(o.orderId)}</strong> is confirmed and your downloads are ready.</p>${orderTable(o)}${button(orderLink(o), 'View my order & download files')}${o.orderUrl && !o.orderUrl.endsWith('/account/orders') ? `<p style="font-size:12px;color:#64748b;">This is your private download link - keep this email safe and do not share it. You can download your files any time with it, no login needed.</p>` : ''}${offersHtml(o.offers)}<p>Need help? Just reply to this email or contact us from our website.</p>`,
     }),
   }),
 
@@ -177,6 +211,16 @@ export const templates = {
       title: 'How did we do?',
       preheader: 'Tap a star to leave a short review.',
       bodyHtml: `<p>Hi ${escapeHtml(name)},</p><p>Thank you for buying from ${escapeHtml(config.brevoSenderName)}. Your honest review helps other engineers and architects choose. Tap a star to start. It takes about a minute, and you do not need to log in.</p>${products.map((product) => reviewRow(product, reviewUrl)).join('')}<p>Is something not working? <a href="${escapeHtml(siteUrl())}/contact-us" style="color:${BRAND};">Contact us</a> and we will help you.</p><p style="font-size:12px;color:#64748b;">We send this once for each order. <a href="${escapeHtml(`${reviewUrl}&stop=1`)}" style="color:#64748b;">Stop review emails</a></p>`,
+    }),
+  }),
+
+  /** Sent to a customer after a friend pays for a first order through their link. */
+  referralReward: ({ name, code, percent, validTo }: ReferralRewardEmail) => ({
+    subject: `Your friend ordered, so here is ${percent}% off for you`,
+    html: renderLayout({
+      title: 'Thank you for sharing our store',
+      preheader: `${percent}% off your next order.`,
+      bodyHtml: `<p>Hi ${escapeHtml(name)},</p><p>A friend used your link and placed their first order. Here is your thank-you coupon.</p>${couponBox(`${percent}% off your next order`, code, `Enter this code at checkout. One use, until ${longDate(validTo)}.`)}${button(`${siteUrl()}/products`, 'Browse products')}<p>Your link keeps working, so you get a coupon for each new friend who buys.</p>`,
     }),
   }),
 

@@ -8,12 +8,12 @@ import {
   toggleCouponStatus,
   validateCoupon,
 } from '../controllers/couponController.js';
-import { authenticate, authorizeRoles } from '../middlewares/authMiddleware.js';
+import { authenticate, authorizeRoles, optionalAuthenticate } from '../middlewares/authMiddleware.js';
 
 const router = Router();
 
 // Public / User checkout route
-router.post('/validate', validateCoupon);
+router.post('/validate', optionalAuthenticate, validateCoupon);
 
 // Admin routes. Reading is admin-only too: the list holds every coupon code.
 router.get('/', authenticate, authorizeRoles('admin', 'superadmin'), getCoupons);

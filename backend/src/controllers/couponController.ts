@@ -1,10 +1,13 @@
 import type { Request, Response } from 'express';
 import { ObjectId } from '../db/odm.js';
+import type { AuthRequest } from '../middlewares/authMiddleware.js';
 import Coupon from '../models/Coupon.js';
+import { quoteReferral } from '../services/salesOffers.js';
 
 export const getCoupons = async (_req: Request, res: Response): Promise<void> => {
   try {
-    const coupons = await Coupon.find().sort({ createdAt: -1 });
+    // The store makes a personal coupon for every order; those are counted on the Sales Offers page instead.
+    const coupons = (await Coupon.find().sort({ createdAt: -1 })).filter((coupon) => !coupon.source);
     
     // Auto-update status for expired or limit-reached coupons if active
     const now = new Date();
@@ -253,7 +256,7 @@ export const toggleCouponStatus = async (req: Request, res: Response): Promise<v
   }
 };
 
-export const validateCoupon = async (req: Request, res: Response): Promise<void> => {
+export const validateCoupon = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { code, productIds, subtotal, items, cartItems } = req.body;
     if (!code) {
@@ -265,6 +268,26 @@ export const validateCoupon = async (req: Request, res: Response): Promise<void>
     const coupon = await Coupon.findOne({ code: cleanCode });
 
     if (!coupon) {
+      const friend = await quoteReferral(cleanCode, { email: req.user?.email, userId: req.user?._id.toString() });
+      if (friend && 'percent' in friend) {
+        res.json({
+          valid: true,
+          coupon: {
+            id: cleanCode,
+            code: cleanCode,
+            name: 'Friend discount',
+            discountType: 'percentage',
+            discountValue: friend.percent,
+            discountAmount: Math.round(((Number(subtotal) || 0) * friend.percent) / 100),
+          },
+          message: 'Friend discount applied!',
+        });
+        return;
+      }
+      if (friend) {
+        res.status(400).json({ valid: false, message: friend.error });
+        return;
+      }
       res.status(404).json({ valid: false, message: 'Invalid coupon code' });
       return;
     }

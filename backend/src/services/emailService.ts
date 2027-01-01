@@ -1,6 +1,6 @@
 import { AUTH } from '../constants/auth.js';
 import { config } from '../config/index.js';
-import { templates, type EmailOrder, type ReviewRequestEmail, type StatusEmailKind } from './emailTemplates.js';
+import { templates, type EmailOrder, type ReferralRewardEmail, type ReviewRequestEmail, type StatusEmailKind } from './emailTemplates.js';
 
 export { escapeHtml } from './emailTemplates.js';
 
@@ -117,6 +117,12 @@ export const sendReviewRequestEmail = ({ email, ...request }: ReviewRequestEmail
   safely('review request', async () => {
     const t = templates.reviewRequest(request);
     await sendBrevoEmail({ to: [{ email, name: request.name }], subject: t.subject, html: t.html });
+  });
+
+export const sendReferralRewardEmail = ({ email, ...reward }: ReferralRewardEmail & { email: string }) =>
+  safely('referral reward', async () => {
+    const t = templates.referralReward(reward);
+    await sendBrevoEmail({ to: [{ email, name: reward.name }], subject: t.subject, html: t.html });
   });
 
 /** Throws on failure so the claim endpoint can tell the user. */

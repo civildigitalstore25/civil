@@ -13,6 +13,7 @@ const STORE_PAGES = [
   { name: 'All Products', path: '/products' },
   { name: 'Customer Reviews', path: '/reviews' },
   { name: 'Blog', path: '/blog' },
+  { name: 'Refer a friend', path: '/refer' },
   { name: 'Contact Us', path: '/contact-us' },
   { name: 'Privacy Policy', path: '/privacy-policy' },
   { name: 'Refund Policy', path: '/return-and-refund-policy' },

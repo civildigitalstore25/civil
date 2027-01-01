@@ -14,6 +14,7 @@ import {
   isAdminUser,
   userOwnsOrder,
 } from '../services/orderAccess.js';
+import { offersForPaidOrder, quoteReferral, type Buyer } from '../services/salesOffers.js';
 import { isDealActive, isFreeOfferActive } from '../utils/productSchedule.js';
 import {
   PhonePeError,
@@ -84,9 +85,14 @@ const presentOrder = (order: IOrder) => {
   return obj;
 };
 
-const quoteCoupon = async (code: string, subtotal: number, productIds: string[]) => {
+const quoteCoupon = async (code: string, subtotal: number, productIds: string[], buyer: Buyer) => {
   const coupon: any = await Coupon.findOne({ code: code.trim().toUpperCase() });
-  if (!coupon) return { error: 'Invalid coupon code' };
+  if (!coupon) {
+    const friend = await quoteReferral(code, buyer);
+    if (!friend) return { error: 'Invalid coupon code' };
+    if ('error' in friend) return friend;
+    return { discount: Math.round((subtotal * friend.percent) / 100), code: code.trim().toUpperCase() };
+  }
   if (coupon.status && coupon.status !== 'active') return { error: 'This coupon is currently inactive' };
   const now = new Date();
   if (coupon.validFrom && now < new Date(coupon.validFrom)) return { error: 'This coupon is not yet active' };
@@ -125,7 +131,7 @@ export const notifyOrderPaid = async (order: IOrder): Promise<void> => {
     );
     if (!claimed) return;
     const data = claimed.toObject() as any;
-    const customerData = await emailOrderFor(claimed);
+    const customerData = { ...(await emailOrderFor(claimed)), offers: await offersForPaidOrder(claimed) };
     const [customerOk] = await Promise.all([sendOrderConfirmationEmail(customerData), sendAdminOrderAlertEmail(data)]);
     if (!customerOk) {
       // Release the claim so the next status check / webhook retries instead of silently giving up.
@@ -242,7 +248,11 @@ export const initiatePhonePePayment = async (req: AuthRequest, res: Response): P
     let couponDiscount = 0;
     let appliedCoupon = '';
     if (couponCode) {
-      const quote = await quoteCoupon(couponCode, subtotal, orderItems.map((it) => it.productId));
+      const quote = await quoteCoupon(couponCode, subtotal, orderItems.map((it) => it.productId), {
+        email: req.user?.email || customerEmail,
+        userId: req.user?._id.toString(),
+        phone: customerPhone,
+      });
       if ('error' in quote) {
         res.status(400).json({ success: false, message: quote.error });
         return;

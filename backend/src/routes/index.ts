@@ -14,6 +14,7 @@ import reviewRoutes from './reviewRoutes.js';
 import cartRoutes from './cartRoutes.js';
 import communityPopupRoutes from './communityPopupRoutes.js';
 import reviewRequestRoutes from './reviewRequestRoutes.js';
+import salesOffersRoutes from './salesOffersRoutes.js';
 import subscriberRoutes from './subscriberRoutes.js';
 import translationRoutes from './translationRoutes.js';
 
@@ -35,6 +36,7 @@ router.use('/reviews', reviewRoutes);
 router.use('/review-requests', reviewRequestRoutes);
 router.use('/cart', cartRoutes);
 router.use('/community-popup', communityPopupRoutes);
+router.use('/sales-offers', salesOffersRoutes);
 router.use('/subscribers', subscriberRoutes);
 router.use('/translations', translationRoutes);
 

@@ -6,6 +6,7 @@ import Header from '../../components/layout/Header';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
 import WhatsAppButton from '../../components/common/WhatsAppButton';
+import ReferFriendCard from '../../components/referral/ReferFriendCard';
 import { useAuth } from '../../hooks/useAuth';
 import { orderService } from '../../services/orderService';
 import type { Order } from '../../types/order';
@@ -292,6 +293,8 @@ export const MyOrdersPage: React.FC = () => {
             })}
           </div>
         )}
+
+        <ReferFriendCard />
       </main>
 
       <Footer />

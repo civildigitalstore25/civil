@@ -12,6 +12,7 @@ import {
   sendOrderStatusEmail,
   statusEmailKind,
 } from '../services/emailService.js';
+import { syncOrderCoupons } from '../services/salesOffers.js';
 import {
   emailOrderFor,
   guestTokenMatches,
@@ -278,7 +279,10 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
     }
 
     // A cancelled order no longer proves a purchase; a reopened one does again.
-    if (previous?.status !== order.status) await refreshVerifiedPurchases(order);
+    if (previous?.status !== order.status) {
+      await refreshVerifiedPurchases(order);
+      await syncOrderCoupons(order);
+    }
 
     // Notify the customer only when the status really changed. Email errors are logged, never fatal.
     const kind = previous ? statusEmailKind(previous.status, order.status) : null;
