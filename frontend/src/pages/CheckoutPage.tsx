@@ -28,7 +28,7 @@ export const CheckoutPage: React.FC = () => {
 
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
   const [customerEmail, setCustomerEmail] = useState(currentUser?.email || '');
-  const [whatsApp, setWhatsApp] = useState(() => splitWhatsAppNumber(currentUser?.phone || ''));
+  const [whatsApp, setWhatsApp] = useState(() => splitWhatsAppNumber(currentUser?.phone || '', 'IN'));
   const [whatsAppError, setWhatsAppError] = useState<string | null>(null);
   const [shippingAddress, setShippingAddress] = useState('');
 
@@ -41,7 +41,7 @@ export const CheckoutPage: React.FC = () => {
     if (currentUser) {
       if (!customerName && currentUser.name) setCustomerName(currentUser.name);
       if (!customerEmail && currentUser.email) setCustomerEmail(currentUser.email);
-      if (!whatsApp.number && currentUser.phone) setWhatsApp(splitWhatsAppNumber(currentUser.phone));
+      if (!whatsApp.number && currentUser.phone) setWhatsApp(splitWhatsAppNumber(currentUser.phone, whatsApp.country));
     }
   }, [currentUser]);
 

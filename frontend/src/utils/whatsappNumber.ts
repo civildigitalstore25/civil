@@ -6,7 +6,7 @@ import {
 } from 'libphonenumber-js/min';
 
 export interface WhatsAppNumberValue {
-  /** ISO country code, '' until the customer picks one. */
+  /** ISO country code, '' when none is picked. */
   country: CountryCode | '';
   /** What the customer typed, without the country code. */
   number: string;
