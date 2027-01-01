@@ -20,6 +20,7 @@ import OrderDetailsPage from './pages/account/OrderDetailsPage';
 import GuestOrderPage from './pages/GuestOrderPage';
 import ClaimOrdersPage from './pages/account/ClaimOrdersPage';
 import ReviewsPage from './pages/ReviewsPage';
+import SitemapPage from './pages/SitemapPage';
 import ReviewOrderPage from './pages/ReviewOrderPage';
 import SlugResolver from './routes/SlugResolver';
 import ScrollToTop from './components/common/ScrollToTop';
@@ -98,6 +99,7 @@ function App() {
                   <Route path="/reviews" element={<ReviewsPage />} />
                   <Route path="/customer-reviews" element={<Navigate to="/reviews" replace />} />
                   <Route path="/review-order" element={<ReviewOrderPage />} />
+                  <Route path="/sitemap" element={<SitemapPage />} />
                   <Route path="/contact-us" element={<ContactUsPage />} />
                   <Route path="/contact" element={<ContactUsPage />} />
                   <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
