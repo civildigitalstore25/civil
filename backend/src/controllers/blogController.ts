@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import BlogPost, { type IBlogPost } from '../models/BlogPost.js';
 import { ValidationError } from '../db/odm.js';
 import type { AuthRequest } from '../middlewares/authMiddleware.js';
+import { toSlug } from '../utils/blogSlug.js';
 
 const TEXT_FIELDS = ['title', 'excerpt', 'content', 'coverImage', 'seoTitle', 'seoDescription'] as const;
 
@@ -22,13 +23,6 @@ const present = (post: IBlogPost) => ({
   seoTitle: post.seoTitle || '',
   seoDescription: post.seoDescription || '',
 });
-
-const toSlug = (value: unknown): string =>
-  String(value || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, 200)
-    .replace(/^-+|-+$/g, '');
 
 const hasText = (html: string): boolean =>
   /<img\b/i.test(html) || html.replace(/<[^>]+>|&nbsp;/g, '').trim().length > 0;

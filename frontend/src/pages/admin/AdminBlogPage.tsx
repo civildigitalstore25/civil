@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import AdminPageToolbar, { adminButtonClass } from '../../components/admin/AdminPageToolbar';
 import ConfirmModal from '../../components/admin/ConfirmModal';
@@ -55,10 +55,16 @@ export const AdminBlogPage: React.FC = () => {
         onSearchChange={setSearch}
         searchPlaceholder="Search by title"
         actions={
-          <Link to="/admin/blog/new" className={adminButtonClass.primary}>
-            <Plus className="h-4 w-4" />
-            <span>New post</span>
-          </Link>
+          <>
+            <Link to="/admin/blog/auto" className={adminButtonClass.secondary}>
+              <Sparkles className="h-4 w-4" />
+              <span>Auto posts</span>
+            </Link>
+            <Link to="/admin/blog/new" className={adminButtonClass.primary}>
+              <Plus className="h-4 w-4" />
+              <span>New post</span>
+            </Link>
+          </>
         }
       />
 
