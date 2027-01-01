@@ -19,6 +19,7 @@ import SheetProductView, { usesSheetView } from '../components/product/SheetProd
 import { SHEET_CONTENT } from '../components/product/sheetContent';
 import ProductMediaSections from '../components/product/ProductMediaSections';
 import WhatsAppButton from '../components/common/WhatsAppButton';
+import { useContentTranslation } from '../context/LanguageContext';
 import { useProducts } from '../context/ProductContext';
 import { useProductViewTracking } from '../hooks/useProductViewTracking';
 import { trackViewContent } from '../utils/storeAnalytics';
@@ -49,6 +50,7 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
 
   const product = propProduct || (searchSlug ? getProductBySlug(searchSlug) : undefined);
   const productId = product?.id || '';
+  useContentTranslation('product', product?.slug);
   const { totalViews } = useProductViewTracking(productId || undefined);
 
   // One view per product opened; later refreshes of the same product data do not count again.

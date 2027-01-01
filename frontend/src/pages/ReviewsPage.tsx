@@ -140,11 +140,11 @@ export const ReviewsPage: React.FC = () => {
               <div className="space-y-1">
                 <StarRating rating={summary.averageRating} size="lg" />
                 <p className="text-sm font-semibold text-slate-600">
-                  {all} review{all === 1 ? '' : 's'}
+                  {all} {all === 1 ? 'review' : 'reviews'}
                 </p>
                 {verified > 0 && (
                   <p className="flex items-center gap-1 text-xs font-bold text-emerald-700">
-                    <BadgeCheck className="h-3.5 w-3.5" /> {verified} from verified buyer{verified === 1 ? '' : 's'}
+                    <BadgeCheck className="h-3.5 w-3.5" /> {verified} {verified === 1 ? 'from verified buyer' : 'from verified buyers'}
                   </p>
                 )}
               </div>

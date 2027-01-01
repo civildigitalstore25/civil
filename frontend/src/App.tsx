@@ -58,6 +58,7 @@ import { ProductProvider } from './context/ProductContext';
 import { CategoryProvider } from './context/CategoryContext';
 import { CouponProvider } from './context/CouponContext';
 import { CartProvider } from './context/CartContext';
+import { LanguageProvider } from './context/LanguageContext';
 
 function App() {
   return (
@@ -67,6 +68,7 @@ function App() {
           <CouponProvider>
             <CartProvider>
               <Router>
+                <LanguageProvider>
                 <ScrollToTop />
                 <MetaPixelTracker />
                 <RecentPurchaseToast />
@@ -346,6 +348,7 @@ function App() {
                   <Route path="/:slug" element={<SlugResolver />} />
                   <Route path="*" element={<SlugResolver />} />
                 </Routes>
+                </LanguageProvider>
               </Router>
             </CartProvider>
           </CouponProvider>

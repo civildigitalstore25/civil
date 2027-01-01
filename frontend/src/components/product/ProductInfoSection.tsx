@@ -108,7 +108,7 @@ export const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({ product,
             >
               <span className="text-amber-500">{'\u2605'.repeat(Math.round(reviews.rating))}{'\u2606'.repeat(5 - Math.round(reviews.rating))}</span>
               <span className="font-extrabold text-slate-900">{reviews.rating.toFixed(1)}</span>
-              <span className="text-xs text-slate-500">({reviews.count} review{reviews.count === 1 ? '' : 's'})</span>
+              <span className="text-xs text-slate-500">({reviews.count} {reviews.count === 1 ? 'review' : 'reviews'})</span>
             </a>
           ) : (
             <a href="#reviews" className="text-xs font-semibold text-[#D97706] hover:underline">

@@ -4,12 +4,14 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowLeft } from 'lucide-react';
 import BlogLayout from '../components/blog/BlogLayout';
 import BlogContentStyles from '../components/blog/BlogContentStyles';
+import { useContentTranslation } from '../context/LanguageContext';
 import { blogApi, type BlogPost } from '../services/blogApi';
 import { formatBlogDate } from '../utils/blogDate';
 
 type State = { status: 'loading' | 'missing' | 'error' } | { status: 'found'; post: BlogPost };
 
 const BlogPostView: React.FC<{ slug: string }> = ({ slug }) => {
+  useContentTranslation('post', slug);
   const [state, setState] = useState<State>({ status: 'loading' });
 
   useEffect(() => {

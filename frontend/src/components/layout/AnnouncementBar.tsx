@@ -1,7 +1,12 @@
 import { Link } from 'react-router-dom';
+import LanguageSwitch from '../common/LanguageSwitch';
 import { OfficialSocialBadges } from '../common/SocialLinks';
+import { useContentTranslation } from '../../context/LanguageContext';
 
 export const AnnouncementBar = () => {
+  // Banners and blog titles, which can show on any page with this bar.
+  useContentTranslation('store');
+
   return (
     <div className="w-full bg-[#0B1928] text-xs font-medium text-slate-300 border-b border-slate-800/60 min-h-[36px] sm:min-h-[40px] flex items-center px-3 sm:px-4 md:px-8">
       <div className="max-w-7xl mx-auto w-full flex items-center justify-between gap-3 py-1.5">
@@ -27,10 +32,12 @@ export const AnnouncementBar = () => {
           <Link to="/contact-us" className="hover:text-[#F5A623] transition-colors duration-200">
             Contact Us
           </Link>
+          <LanguageSwitch />
         </div>
 
-        <div className="flex sm:hidden shrink-0">
+        <div className="flex sm:hidden shrink-0 items-center gap-2">
           <OfficialSocialBadges />
+          <LanguageSwitch />
         </div>
       </div>
     </div>

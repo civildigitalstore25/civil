@@ -367,12 +367,12 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
             <StarRating rating={summary.averageRating} size="lg" />
             <p className="text-xs font-semibold text-slate-500">
               {total ? `${summary.averageRating.toFixed(1)} out of 5 \u00b7 ` : ''}
-              {total} customer rating{total === 1 ? '' : 's'}
+              {total} {total === 1 ? 'customer rating' : 'customer ratings'}
             </p>
             {verifiedTotal > 0 && (
               <p className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
                 <BadgeCheck className="h-3.5 w-3.5" />
-                {verifiedTotal} from verified buyer{verifiedTotal === 1 ? '' : 's'}
+                {verifiedTotal} {verifiedTotal === 1 ? 'from verified buyer' : 'from verified buyers'}
               </p>
             )}
           </div>
@@ -693,7 +693,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
       {total > 0 && (
         <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm font-bold text-slate-800">
-            {filtered ? `${filteredTotal} of ${total}` : total} review{(filtered ? filteredTotal : total) === 1 ? '' : 's'}
+            {filtered ? `${filteredTotal} of ${total}` : total} {(filtered ? filteredTotal : total) === 1 ? 'review' : 'reviews'}
             {ratingFilter ? ` with ${ratingFilter} star${ratingFilter > 1 ? 's' : ''}` : ''}
             {verifiedOnly ? ' from verified buyers' : ''}
           </p>
@@ -736,7 +736,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
                 <option value={0}>All ratings</option>
                 {[5, 4, 3, 2, 1].map((star) => (
                   <option key={star} value={star}>
-                    {star} star{star > 1 ? 's' : ''}
+                    {star} {star > 1 ? 'stars' : 'star'}
                   </option>
                 ))}
               </select>

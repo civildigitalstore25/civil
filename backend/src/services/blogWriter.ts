@@ -24,7 +24,18 @@ const PostSchema = z.object({
 });
 
 export type WrittenPost = z.infer<typeof PostSchema>;
-const { $schema: _, ...postJsonSchema } = z.toJSONSchema(PostSchema);
+
+/** What to ask for: the instructions and the shape of the answer. */
+export interface Task<T> {
+  system: string;
+  schema: z.ZodType<T>;
+  schemaName: string;
+}
+
+const jsonSchema = (task: Task<unknown>) => {
+  const { $schema: _, ...schema } = z.toJSONSchema(task.schema);
+  return schema;
+};
 
 /** `userMessage` is safe to show to the admin. `setup` means no keyword can work until the admin fixes it. */
 export class BlogWriterError extends Error {
@@ -52,6 +63,8 @@ Fields:
 - seoTitle: at most 60 characters.
 - seoDescription: at most 155 characters.
 - contentHtml: the body only, without the title. Use only h2, h3, p, ul, ol, li, strong, em and a. No tables, images, scripts or Markdown.`;
+
+const POST_TASK: Task<WrittenPost> = { system: SYSTEM, schema: PostSchema, schemaName: 'blog_post' };
 
 /** Only the store's own files are offered for linking, not third-party software. */
 export const isLinkable = (product: Pick<IProduct, 'software' | 'status'>): boolean =>
@@ -87,46 +100,46 @@ export const cleanHtml = (html: string, slugs: Set<string>): string => {
 
 /* --------------------------------------------------------------- providers */
 
-/** What a provider sent back. `post` is null when there is nothing usable. */
-interface Reply {
-  post: WrittenPost | null;
+/** What a provider sent back. `answer` is null when there is nothing usable. */
+interface Reply<T> {
+  answer: T | null;
   refused: boolean;
 }
 
 interface Provider {
   name: string;
   matchesKey: (apiKey: string) => boolean;
-  ask: (apiKey: string, prompt: string) => Promise<Reply>;
+  ask: <T>(apiKey: string, task: Task<T>, prompt: string) => Promise<Reply<T>>;
 }
 
 const badKey = (name: string) => new BlogWriterError(`${name} did not accept the API key. Save a new key in the settings.`, true);
 const limitReached = (name: string) =>
   new BlogWriterError(`The ${name} account has reached its limit or has no credit. Try again later or check that account.`, true);
 const unreachable = (name: string) => new BlogWriterError(`Could not reach ${name}. Try again later.`);
-const failed = (name: string) => new BlogWriterError(`${name} could not write the post this time. Try again later.`);
+const failed = (name: string) => new BlogWriterError(`${name} could not answer this time. Try again later.`);
 
-const parsePost = (text: string): WrittenPost | null => {
+const parseAnswer = <T>(task: Task<T>, text: string): T | null => {
   try {
-    return PostSchema.safeParse(JSON.parse(text)).data ?? null;
+    return task.schema.safeParse(JSON.parse(text)).data ?? null;
   } catch {
     return null;
   }
 };
 
-const askClaude: Provider['ask'] = async (apiKey, prompt) => {
+const askClaude: Provider['ask'] = async (apiKey, task, prompt) => {
   const client = new Anthropic({ apiKey });
   try {
     const reply = await client.beta.messages.parse({
       model: CLAUDE_MODEL,
       max_tokens: 16000,
-      system: SYSTEM,
+      system: task.system,
       messages: [{ role: 'user', content: prompt }],
-      output_config: { effort: 'medium', format: betaZodOutputFormat(PostSchema) },
+      output_config: { effort: 'medium', format: betaZodOutputFormat(task.schema) },
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
     });
     return {
-      post: reply.stop_reason === 'end_turn' ? reply.parsed_output : null,
+      answer: reply.stop_reason === 'end_turn' ? reply.parsed_output : null,
       refused: reply.stop_reason === 'refusal',
     };
   } catch (error) {
@@ -138,7 +151,7 @@ const askClaude: Provider['ask'] = async (apiKey, prompt) => {
       throw error.status === 402 || /credit balance/i.test(error.message) ? limitReached('Claude') : failed('Claude');
     }
     console.error('[blog] unusable reply from Claude:', error);
-    return { post: null, refused: false };
+    return { answer: null, refused: false };
   }
 };
 
@@ -168,11 +181,11 @@ const postJson = async (name: string, url: string, headers: Record<string, strin
   }
 };
 
-const askGemini: Provider['ask'] = async (apiKey, prompt) => {
+const askGemini: Provider['ask'] = async (apiKey, task, prompt) => {
   const data = await postJson('Gemini', `${GEMINI_URL}/v1beta/models/${GEMINI_MODEL}:generateContent`, { 'x-goog-api-key': apiKey }, {
-    systemInstruction: { parts: [{ text: SYSTEM }] },
+    systemInstruction: { parts: [{ text: task.system }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: postJsonSchema } } },
+    generationConfig: { responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: jsonSchema(task) } } },
   });
   const candidate = data?.candidates?.[0];
   const text = (candidate?.content?.parts ?? [])
@@ -180,22 +193,22 @@ const askGemini: Provider['ask'] = async (apiKey, prompt) => {
     .map((part: any) => part.text)
     .join('');
   return {
-    post: candidate?.finishReason === 'STOP' ? parsePost(text) : null,
+    answer: candidate?.finishReason === 'STOP' ? parseAnswer(task, text) : null,
     refused: Boolean(data?.promptFeedback?.blockReason) || candidate?.finishReason === 'SAFETY',
   };
 };
 
-const askChatGpt: Provider['ask'] = async (apiKey, prompt) => {
+const askChatGpt: Provider['ask'] = async (apiKey, task, prompt) => {
   const data = await postJson('ChatGPT', `${OPENAI_URL}/v1/responses`, { Authorization: `Bearer ${apiKey}` }, {
     model: OPENAI_MODEL,
-    instructions: SYSTEM,
+    instructions: task.system,
     input: prompt,
-    text: { format: { type: 'json_schema', name: 'blog_post', strict: true, schema: postJsonSchema } },
+    text: { format: { type: 'json_schema', name: task.schemaName, strict: true, schema: jsonSchema(task) } },
   });
   const parts = (data?.output ?? []).flatMap((item: any) => (item?.type === 'message' ? (item.content ?? []) : []));
   const text = parts.filter((part: any) => part.type === 'output_text').map((part: any) => part.text).join('');
   return {
-    post: data?.status === 'completed' ? parsePost(text) : null,
+    answer: data?.status === 'completed' ? parseAnswer(task, text) : null,
     refused: parts.some((part: any) => part.type === 'refusal'),
   };
 };
@@ -220,8 +233,9 @@ export const writePost = async (
   const provider = providerForKey(apiKey);
   if (!provider) throw new BlogWriterError('Save a Gemini, ChatGPT or Claude API key in the settings.', true);
   const incomplete = `${provider.name} sent an incomplete post. Try again.`;
-  const { post, refused } = await provider.ask(
+  const { answer: post, refused } = await provider.ask(
     apiKey,
+    POST_TASK,
     [
       `Keyword: ${keyword}`,
       `Products you may link to:\n${linkable.map(describe).join('\n') || '(none)'}`,
