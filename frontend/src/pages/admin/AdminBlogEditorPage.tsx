@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { adminButtonClass } from '../../components/admin/AdminPageToolbar';
+import BlogCategoryField from '../../components/admin/BlogCategoryField';
 import { RichTextEditor } from '../../components/admin/RichTextEditor';
 import BlogContentStyles from '../../components/blog/BlogContentStyles';
 import { blogApi, type BlogPost, type BlogPostInput, type BlogPostStatus } from '../../services/blogApi';
@@ -14,6 +15,7 @@ const emptyForm: BlogPostInput = {
   excerpt: '',
   content: '',
   coverImage: '',
+  categoryId: '',
   seoTitle: '',
   seoDescription: '',
   status: 'draft',
@@ -25,6 +27,7 @@ const toForm = (post: BlogPost): BlogPostInput => ({
   excerpt: post.excerpt,
   content: post.content,
   coverImage: post.coverImage,
+  categoryId: post.category?.id ?? '',
   seoTitle: post.seoTitle,
   seoDescription: post.seoDescription,
   status: post.status,
@@ -155,6 +158,12 @@ const BlogEditorForm: React.FC<{ postId?: string }> = ({ postId }) => {
             />
           </span>
         </label>
+        <BlogCategoryField
+          value={form.categoryId}
+          onChange={(categoryId) => set({ categoryId })}
+          fieldClass={fieldClass}
+          labelClass={labelClass}
+        />
         <label className="block space-y-1.5">
           <span className={labelClass}>Short summary</span>
           <textarea

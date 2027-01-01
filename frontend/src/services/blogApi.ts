@@ -2,12 +2,24 @@ import { apiRequest } from './apiClient';
 
 export type BlogPostStatus = 'draft' | 'published';
 
+export interface BlogCategory {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface AdminBlogCategory extends BlogCategory {
+  /** How many posts use it, drafts included. */
+  posts: number;
+}
+
 export interface BlogPostSummary {
   id: string;
   title: string;
   slug: string;
   excerpt: string;
   coverImage: string;
+  category: BlogCategory | null;
   status: BlogPostStatus;
   publishedAt: string | null;
   updatedAt: string;
@@ -22,12 +34,14 @@ export interface BlogPost extends BlogPostSummary {
 export type BlogPostInput = Pick<
   BlogPost,
   'title' | 'slug' | 'excerpt' | 'content' | 'coverImage' | 'seoTitle' | 'seoDescription' | 'status'
->;
+> & { categoryId: string };
 
 interface BlogResponse {
   success: boolean;
   posts?: BlogPostSummary[];
   post?: BlogPost;
+  categories?: AdminBlogCategory[];
+  category?: AdminBlogCategory;
   message?: string;
 }
 
@@ -41,6 +55,12 @@ const requestPost = async (path: string, options?: RequestInit): Promise<BlogPos
   const { response, data } = await apiRequest<BlogResponse>(path, options);
   if (!response.ok || !data.post) throw new Error(data.message || 'Could not save or load the post');
   return data.post;
+};
+
+const requestCategory = async (path: string, method: 'POST' | 'PUT', name: string): Promise<AdminBlogCategory> => {
+  const { response, data } = await apiRequest<BlogResponse>(path, { method, body: JSON.stringify({ name }) });
+  if (!response.ok || !data.category) throw new Error(data.message || 'Could not save the category');
+  return data.category;
 };
 
 export const blogApi = {
@@ -59,6 +79,18 @@ export const blogApi = {
   create: (input: BlogPostInput) => requestPost('/blog', { method: 'POST', body: JSON.stringify(input) }),
   update: (id: string, input: Partial<BlogPostInput>) =>
     requestPost(`/blog/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
+
+  async listCategories(): Promise<AdminBlogCategory[]> {
+    const { response, data } = await apiRequest<BlogResponse>('/blog/categories');
+    if (!response.ok || !data.categories) throw new Error(data.message || 'Could not load categories');
+    return data.categories;
+  },
+  createCategory: (name: string) => requestCategory('/blog/categories', 'POST', name),
+  renameCategory: (id: string, name: string) => requestCategory(`/blog/categories/${id}`, 'PUT', name),
+  async removeCategory(id: string): Promise<void> {
+    const { response, data } = await apiRequest<BlogResponse>(`/blog/categories/${id}`, { method: 'DELETE' });
+    if (!response.ok) throw new Error(data.message || 'Could not delete the category');
+  },
 
   async remove(id: string): Promise<void> {
     const { response, data } = await apiRequest<BlogResponse>(`/blog/${id}`, { method: 'DELETE' });

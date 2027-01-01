@@ -4,6 +4,7 @@ import { seedSuperAdmin } from '../seed.js';
 import { Banner } from '../models/Banner.js';
 import { BannerProducts } from '../models/BannerProducts.js';
 import { BlogAutoSettings } from '../models/BlogAutoSettings.js';
+import { BlogCategory } from '../models/BlogCategory.js';
 import { BlogKeyword } from '../models/BlogKeyword.js';
 import { BlogPost } from '../models/BlogPost.js';
 import { Brand } from '../models/Brand.js';
@@ -22,7 +23,7 @@ declare global {
   var __civilDbReady: Promise<void> | undefined;
 }
 
-export const ALL_MODELS = [User, Product, Order, Review, Cart, Coupon, Brand, Banner, BannerProducts, BlogPost, BlogKeyword, BlogAutoSettings, CommunityPopup, ReviewRequestSettings, Subscriber];
+export const ALL_MODELS = [User, Product, Order, Review, Cart, Coupon, Brand, Banner, BannerProducts, BlogPost, BlogCategory, BlogKeyword, BlogAutoSettings, CommunityPopup, ReviewRequestSettings, Subscriber];
 
 export const connectDB = async (): Promise<void> => {
   try {

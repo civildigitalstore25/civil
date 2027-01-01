@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Plus, Sparkles, Tags, Trash2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import AdminPageToolbar, { adminButtonClass } from '../../components/admin/AdminPageToolbar';
 import ConfirmModal from '../../components/admin/ConfirmModal';
@@ -56,6 +56,10 @@ export const AdminBlogPage: React.FC = () => {
         searchPlaceholder="Search by title"
         actions={
           <>
+            <Link to="/admin/blog/categories" className={adminButtonClass.secondary}>
+              <Tags className="h-4 w-4" />
+              <span>Categories</span>
+            </Link>
             <Link to="/admin/blog/auto" className={adminButtonClass.secondary}>
               <Sparkles className="h-4 w-4" />
               <span>Auto posts</span>
@@ -91,6 +95,9 @@ export const AdminBlogPage: React.FC = () => {
                     >
                       {post.status === 'published' ? 'Published' : 'Draft'}
                     </span>
+                    {post.category && (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-800">{post.category.name}</span>
+                    )}
                     <span>
                       {post.status === 'published' && post.publishedAt
                         ? formatBlogDate(post.publishedAt)

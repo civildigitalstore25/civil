@@ -47,7 +47,7 @@ const ITEM_CLASSES: Record<BlogView, ItemClasses> = {
   compact: {
     link: 'block py-4',
     image: '',
-    body: 'sm:flex sm:items-baseline sm:justify-between sm:gap-6',
+    body: '',
     title: 'text-base',
     excerpt: '',
   },
@@ -62,6 +62,7 @@ export const BlogPostItem: React.FC<{ post: BlogPostSummary; view: BlogView }> =
           <img src={post.coverImage} alt="" loading="lazy" className={`shrink-0 bg-white object-contain ${classes.image}`} />
         )}
         <div className={`min-w-0 ${classes.body}`}>
+          {post.category && <p className="mb-1 text-xs font-bold text-[#B45309]">{post.category.name}</p>}
           <h2 className={`font-extrabold leading-snug group-hover:text-[#B45309] ${classes.title}`}>{post.title}</h2>
           {post.publishedAt && (
             <p className="mt-1 shrink-0 text-xs text-slate-500 sm:text-sm">{formatBlogDate(post.publishedAt)}</p>

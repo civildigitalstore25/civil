@@ -60,6 +60,14 @@ const BlogPostView: React.FC<{ slug: string }> = ({ slug }) => {
           Draft preview. Only admins can see this page.
         </p>
       )}
+      {post.category && (
+        <Link
+          to={`/blog?category=${post.category.slug}`}
+          className="mb-3 inline-block rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100"
+        >
+          {post.category.name}
+        </Link>
+      )}
       <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">{post.title}</h1>
       {post.publishedAt && <p className="mt-3 text-sm text-slate-500">{formatBlogDate(post.publishedAt)}</p>}
       {post.coverImage && (

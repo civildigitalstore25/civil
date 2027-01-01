@@ -8,6 +8,8 @@ export interface IBlogPost extends Document {
   excerpt: string;
   content: string;
   coverImage: string;
+  /** Id of a BlogCategory, or '' for none. */
+  categoryId: string;
   seoTitle: string;
   seoDescription: string;
   status: BlogPostStatus;
@@ -26,6 +28,7 @@ export const BlogPost = model<IBlogPost>({
     excerpt: { type: 'string', default: '', trim: true, maxlength: 500 },
     content: { type: 'string', default: '', long: true },
     coverImage: { type: 'string', default: '', trim: true },
+    categoryId: { type: 'string', default: '', trim: true },
     seoTitle: { type: 'string', default: '', trim: true, maxlength: 200 },
     seoDescription: { type: 'string', default: '', trim: true, maxlength: 500 },
     status: { type: 'string', enum: ['draft', 'published'], default: 'draft', index: true },
