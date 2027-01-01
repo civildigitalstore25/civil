@@ -2,20 +2,36 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FileCode, FileSpreadsheet, FolderTree, Package, Plus, ShoppingBag, Sparkles, Star, Users } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import UserViewCounts from '../../components/admin/UserViewCounts';
 import DashboardGraphs from '../../components/admin/DashboardGraphs';
 import { AdminDateRangeFilter, adminButtonClass } from '../../components/admin/AdminPageToolbar';
 import { useProducts } from '../../context/ProductContext';
 import { useCategories } from '../../context/CategoryContext';
 import { useAuth } from '../../hooks/useAuth';
+import { authService } from '../../services/authService';
 import { orderService } from '../../services/orderService';
+import type { User } from '../../types/user';
 import { downloadExcelSheets, downloadJson, exportDateStamp } from '../../utils/adminExport';
-import { dateRangeLabel, isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
+import { DATE_RANGE_OPTIONS, dateRangeLabel, isCustomRange, isWithinDateRange, toDateInputValue, type DateRangeValue } from '../../utils/dateRange';
+import { productApi, type ViewStats } from '../../services/productApi';
 import { getNewArrivalProducts } from '../../utils/productSelectors';
+
+const REFRESH_MS = 60 * 1000;
+
+/** The one day a period covers, which its graph splits into hours. */
+const singleDay = (range: DateRangeValue): string | undefined => {
+  const today = toDateInputValue(new Date());
+  if (!isCustomRange(range)) return range === 'today' ? today : undefined;
+  return range.from && (range.to || today) === range.from ? range.from : undefined;
+};
 
 export const AdminDashboardPage: React.FC = () => {
   const { products: allProducts } = useProducts();
   const { categories } = useCategories();
-  const { users: allUsers } = useAuth();
+  const { users: signedInUsers } = useAuth();
+  const [latestUsers, setLatestUsers] = useState<User[] | null>(null);
+  const allUsers = latestUsers ?? signedInUsers;
+  const [viewStats, setViewStats] = useState<ViewStats | null>(null);
   // Start from the copy saved in this browser, then replace it with every order from the server.
   const [allOrders, setAllOrders] = useState(() => orderService.getOrders());
   const [ordersState, setOrdersState] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -33,6 +49,31 @@ export const AdminDashboardPage: React.FC = () => {
     };
   }, []);
 
+  const day = singleDay(dateRange);
+  // Users and views keep up with the store while the page is open.
+  useEffect(() => {
+    let active = true;
+    const loadViews = async () => {
+      const latest = await productApi.getViewStats(day);
+      if (active && latest) setViewStats(latest);
+    };
+    const loadUsers = async () => {
+      const latest = await authService.getUsers();
+      // The admin is always in the list, so an empty one means it could not be loaded.
+      if (active && latest.length) setLatestUsers(latest);
+    };
+    void loadViews();
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      void loadViews();
+      void loadUsers();
+    }, REFRESH_MS);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [day]);
+
   // Everything below (cards, graphs, recent lists, export) follows the selected period.
   const products = useMemo(
     () => allProducts.filter((p) => isWithinDateRange(p.createdAt, dateRange)),
@@ -46,6 +87,25 @@ export const AdminDashboardPage: React.FC = () => {
     () => allOrders.filter((o) => isWithinDateRange(o.createdAt, dateRange)),
     [allOrders, dateRange]
   );
+  const views = useMemo(
+    () => viewStats && (day ? viewStats.hours : viewStats.days).filter((point) => isWithinDateRange(point.at, dateRange)),
+    [viewStats, day, dateRange]
+  );
+  const periodCounts = useMemo(
+    () =>
+      DATE_RANGE_OPTIONS.map(({ value, label }) => {
+        const dated = viewStats?.days.filter((point) => isWithinDateRange(point.at, value)).reduce((sum, point) => sum + point.views, 0);
+        return {
+          label,
+          users: allUsers.filter((user) => isWithinDateRange(user.createdAt, value)).length,
+          views: value === 'all' && viewStats ? Math.max(viewStats.total, dated ?? 0) : (dated ?? null),
+        };
+      }),
+    [allUsers, viewStats]
+  );
+  const firstDay = viewStats?.days[0]?.at;
+  const firstDayLabel =
+    firstDay && new Date(firstDay).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   const periodLabel = dateRangeLabel(dateRange);
 
   const totalProducts = products.length;
@@ -80,6 +140,11 @@ export const AdminDashboardPage: React.FC = () => {
     { Metric: 'Orders', Value: totalOrders },
     { Metric: 'Users', Value: totalUsers },
   ];
+  const countRows = periodCounts.map(({ label, users: newUsers, views: seen }) => ({
+    Period: label,
+    'New users': newUsers,
+    'Product views': seen ?? '',
+  }));
   const orderRows = orders.map((order) => ({
     OrderId: order.id,
     Customer: order.customerName,
@@ -97,12 +162,13 @@ export const AdminDashboardPage: React.FC = () => {
 
   const exportDashboard = (format: 'excel' | 'json') => {
     if (format === 'json') {
-      downloadJson({ summary: summaryRows, orders: orderRows, users: userRows }, `dashboard_${exportDateStamp()}`);
+      downloadJson({ summary: summaryRows, usersAndViews: countRows, orders: orderRows, users: userRows }, `dashboard_${exportDateStamp()}`);
       return;
     }
     downloadExcelSheets(
       [
         { name: 'Summary', rows: summaryRows },
+        { name: 'Users and views', rows: countRows },
         { name: 'Orders', rows: orderRows },
         { name: 'Users', rows: userRows },
       ],
@@ -144,6 +210,8 @@ export const AdminDashboardPage: React.FC = () => {
           </p>
         </div>
       </section>
+
+      <UserViewCounts counts={periodCounts} note={firstDayLabel ? `Views have dates from ${firstDayLabel}; earlier ones are only in All time.` : ''} />
 
       {/* Summary Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
@@ -229,6 +297,8 @@ export const AdminDashboardPage: React.FC = () => {
         allOrders={allOrders}
         orders={orders}
         users={users}
+        views={views}
+        viewsNote={firstDayLabel ? `Counted by date from ${firstDayLabel}.` : ''}
         dateRange={dateRange}
         loading={ordersState === 'loading'}
       />

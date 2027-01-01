@@ -18,13 +18,14 @@ import { Review } from '../models/Review.js';
 import { ReviewRequestSettings } from '../models/ReviewRequestSettings.js';
 import { Subscriber } from '../models/Subscriber.js';
 import { User } from '../models/User.js';
+import { ViewCount } from '../models/ViewCount.js';
 
 declare global {
   // eslint-disable-next-line no-var
   var __civilDbReady: Promise<void> | undefined;
 }
 
-export const ALL_MODELS = [User, Product, Order, Review, Cart, Coupon, Brand, Banner, BannerProducts, BlogPost, BlogCategory, BlogKeyword, BlogAutoSettings, CommunityPopup, ContentTranslation, ReviewRequestSettings, Subscriber];
+export const ALL_MODELS = [User, Product, Order, Review, Cart, Coupon, Brand, Banner, BannerProducts, BlogPost, BlogCategory, BlogKeyword, BlogAutoSettings, CommunityPopup, ContentTranslation, ReviewRequestSettings, Subscriber, ViewCount];
 
 export const connectDB = async (): Promise<void> => {
   try {

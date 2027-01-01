@@ -16,6 +16,7 @@ import {
   toggleOutOfStock,
   incrementProductViewCount,
   getProductViewCount,
+  getProductViewStats,
 } from '../controllers/productController.js';
 import { authenticate, authorizeRoles } from '../middlewares/authMiddleware.js';
 
@@ -26,6 +27,7 @@ router.get('/', getProducts);
 router.get('/suggestions', getProductSuggestions);
 router.get('/slug/:slug', getProductBySlug);
 router.get('/trash', authenticate, authorizeRoles('admin', 'superadmin'), getTrashedProducts);
+router.get('/view-stats', authenticate, authorizeRoles('admin', 'superadmin'), getProductViewStats);
 router.post('/:id/increment-view', incrementProductViewCount);
 router.get('/:id/view-count', getProductViewCount);
 router.get('/:id', getProductById);

@@ -15,9 +15,10 @@ import {
   sumByBucket,
   sumSales,
 } from '../../utils/dashboardStats';
+import type { ViewPoint } from '../../services/productApi';
 import { TimeChart } from './TimeChart';
 
-const COLORS = { sales: '#D97706', paid: '#059669', unpaid: '#CBD5E1', users: '#7C3AED' } as const;
+const COLORS = { sales: '#D97706', paid: '#059669', unpaid: '#CBD5E1', users: '#7C3AED', views: '#2563EB' } as const;
 
 const STATUS_COLORS: Record<OrderStatus, string> = {
   Completed: '#059669',
@@ -116,12 +117,15 @@ interface DashboardGraphsProps {
   orders: Order[];
   /** Accounts created in the selected period. */
   users: User[];
+  /** Product views in the selected period. Null while loading or when they could not be loaded. */
+  views: ViewPoint[] | null;
+  viewsNote: string;
   dateRange: DateRangeValue;
   loading?: boolean;
 }
 
 /** Sales, orders, best earning products and sign-ups for the selected period. */
-export const DashboardGraphs: React.FC<DashboardGraphsProps> = ({ allOrders, orders, users, dateRange, loading = false }) => {
+export const DashboardGraphs: React.FC<DashboardGraphsProps> = ({ allOrders, orders, users, views, viewsNote, dateRange, loading = false }) => {
   const stats = useMemo(() => {
     const { buckets, unit } = buildBuckets(dateRange, [...orders, ...users].map((item) => item.createdAt));
     const paidOrders = orders.filter(isPaidOrder);
@@ -134,10 +138,16 @@ export const DashboardGraphs: React.FC<DashboardGraphsProps> = ({ allOrders, ord
       paidByBucket: sumByBucket(paidOrders, buckets, () => 1),
       unpaidByBucket: sumByBucket(orders.filter((order) => !isPaidOrder(order)), buckets, () => 1),
       usersByBucket: sumByBucket(users, buckets, () => 1),
+      views: (views ?? []).reduce((total, point) => total + point.views, 0),
+      viewsByBucket: sumByBucket(
+        (views ?? []).map((point) => ({ createdAt: point.at, views: point.views })),
+        buckets,
+        (point) => point.views,
+      ),
       topProducts: getTopProducts(orders),
       statusCounts: countByStatus(orders),
     };
-  }, [orders, users, dateRange]);
+  }, [orders, users, views, dateRange]);
   const change = useMemo(() => getSalesChange(allOrders, dateRange), [allOrders, dateRange]);
 
   const { buckets, unit, paidOrders, sales, topProducts, statusCounts } = stats;
@@ -224,7 +234,7 @@ export const DashboardGraphs: React.FC<DashboardGraphsProps> = ({ allOrders, ord
       <GraphCard
         title="Orders"
         subtitle={`Paid and unpaid ${unit}`}
-        className="lg:col-span-4"
+        className="lg:col-span-6"
         emptyText={noOrders}
         table={{
           head: ['Period', 'Paid', 'Not paid'],
@@ -259,7 +269,7 @@ export const DashboardGraphs: React.FC<DashboardGraphsProps> = ({ allOrders, ord
       <GraphCard
         title="Top products"
         subtitle="By sales, before GST and coupons"
-        className="lg:col-span-4"
+        className="lg:col-span-6"
         emptyText={topProducts.length > 0 ? null : 'No paid sales in this period.'}
         table={{
           head: ['Product', 'Sold', 'Sales'],
@@ -280,6 +290,31 @@ export const DashboardGraphs: React.FC<DashboardGraphsProps> = ({ allOrders, ord
             </li>
           ))}
         </ol>
+      </GraphCard>
+
+      <GraphCard
+        title="Product views"
+        subtitle={`Product pages opened ${unit}. ${viewsNote}`}
+        className="lg:col-span-8"
+        emptyText={stats.views > 0 ? null : views ? 'No product views counted in this period.' : 'Product views are not available right now.'}
+        figure={
+          stats.views > 0 && (
+            <p className="mt-3 text-3xl font-black tracking-tight text-slate-900">{formatCount(stats.views)}</p>
+          )
+        }
+        table={{
+          head: ['Period', 'Product views'],
+          rows: past.map(({ bucket, i }) => [bucket.title, formatCount(stats.viewsByBucket[i])]),
+        }}
+      >
+        <TimeChart
+          kind="columns"
+          height={200}
+          buckets={buckets}
+          series={[{ name: 'views', color: COLORS.views, values: stats.viewsByBucket }]}
+          formatValue={formatCount}
+          ariaLabel={`Product views ${unit}, ${stats.views} in total. Use the arrow keys to read each value.`}
+        />
       </GraphCard>
 
       <GraphCard

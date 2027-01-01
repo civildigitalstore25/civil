@@ -81,6 +81,18 @@ export const mapProduct = (raw: Product & { _id?: string }): Product => {
 const readError = (data: ProductMutationResponse, fallback: string) =>
   data.message || data.error || fallback;
 
+export interface ViewPoint {
+  at: string;
+  views: number;
+}
+
+export interface ViewStats {
+  /** Every view ever counted, including those from before views were dated. */
+  total: number;
+  days: ViewPoint[];
+  hours: ViewPoint[];
+}
+
 export const productApi = {
   async list(): Promise<Product[]> {
     const { response, data } = await apiRequest<ProductListResponse>('/products?limit=500');
@@ -259,6 +271,19 @@ export const productApi = {
     );
     if (!response.ok) throw new Error('Failed to increment view count');
     return data.viewCount || 0;
+  },
+
+  /** Views per day, and per hour of `day`, for the admin dashboard. Null when they could not be loaded. */
+  async getViewStats(day?: string): Promise<ViewStats | null> {
+    try {
+      const { response, data } = await apiRequest<{ success?: boolean } & Partial<ViewStats>>(
+        `/products/view-stats${day ? `?day=${day}` : ''}`,
+      );
+      if (!response.ok || !data.days) return null;
+      return { total: data.total ?? 0, days: data.days, hours: data.hours ?? [] };
+    } catch {
+      return null;
+    }
   },
 
   async getViewCount(id: string): Promise<number> {

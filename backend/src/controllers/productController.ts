@@ -5,6 +5,7 @@ import User from '../models/User.js';
 import { AUTH } from '../constants/auth.js';
 import { config } from '../config/index.js';
 import { isDealActive, isFreeOfferActive } from '../utils/productSchedule.js';
+import { getViewStats, recordView } from '../services/viewCounts.js';
 
 const escapeRegex = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -628,9 +629,21 @@ export const incrementProductViewCount = async (req: Request, res: Response): Pr
       res.status(404).json({ success: false, message: 'Product not found' });
       return;
     }
+    // The product's own total matters more, so a problem here does not fail the view.
+    await recordView().catch((error) => console.error('[views] could not be dated:', error instanceof Error ? error.message : error));
     res.json({ success: true, viewCount: product.viewCount || 1 });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to increment view count', error });
+  }
+};
+
+/** GET /api/products/view-stats?day=2027-01-02 — views per day, and per hour of one day, for the admin dashboard. */
+export const getProductViewStats = async (req: Request, res: Response): Promise<void> => {
+  const day = typeof req.query.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.day) ? req.query.day : undefined;
+  try {
+    res.json({ success: true, ...(await getViewStats(day)) });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to get view stats', error });
   }
 };
 
