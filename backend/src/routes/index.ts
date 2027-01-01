@@ -14,6 +14,7 @@ import reviewRoutes from './reviewRoutes.js';
 import cartRoutes from './cartRoutes.js';
 import communityPopupRoutes from './communityPopupRoutes.js';
 import reviewRequestRoutes from './reviewRequestRoutes.js';
+import subscriberRoutes from './subscriberRoutes.js';
 
 const router = Router();
 
@@ -33,5 +34,6 @@ router.use('/reviews', reviewRoutes);
 router.use('/review-requests', reviewRequestRoutes);
 router.use('/cart', cartRoutes);
 router.use('/community-popup', communityPopupRoutes);
+router.use('/subscribers', subscriberRoutes);
 
 export default router;

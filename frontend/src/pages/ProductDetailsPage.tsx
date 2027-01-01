@@ -14,6 +14,7 @@ import ProductShareButtons from '../components/product/ProductShareButtons';
 import ProductSeoHelmet from '../components/product/ProductSeoHelmet';
 import ProductTabs from '../components/product/ProductTabs';
 import RelatedProductsSection from '../components/product/RelatedProductsSection';
+import EmailSignupSection from '../components/product/EmailSignupSection';
 import SheetProductView, { usesSheetView } from '../components/product/SheetProductView';
 import { SHEET_CONTENT } from '../components/product/sheetContent';
 import ProductMediaSections from '../components/product/ProductMediaSections';
@@ -231,6 +232,8 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
         <RelatedProductsSection currentProductId={product.id} products={products} />
       </main>
       )}
+
+      <EmailSignupSection key={product.id} productId={product._id || product.id} />
 
       {/* Reusable Footer */}
       <Footer />

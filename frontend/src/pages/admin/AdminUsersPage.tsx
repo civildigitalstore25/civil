@@ -7,6 +7,7 @@ import {
   Image,
   KeyRound,
   LayoutDashboard,
+  Mail,
   Package,
   ShieldCheck,
   ShoppingBag,
@@ -68,6 +69,7 @@ const MENU_GROUPS: { title: string; options: MenuOption[] }[] = [
   {
     title: 'Accounts',
     options: [
+      { key: 'subscribers', label: 'Email Subscribers', icon: Mail },
       { key: 'users', label: 'User Management', icon: Users },
       { key: 'admins', label: 'Admin Management', icon: ShieldCheck },
       { key: 'profile', label: 'Profile Settings', icon: UserCog },

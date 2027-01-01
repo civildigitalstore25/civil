@@ -35,6 +35,7 @@ export const PrivacyPolicyPage: React.FC = () => (
           <><b>Orders:</b> your name, email address, phone number and billing address if you give them, what you bought, the amount, and whether the payment succeeded.</>,
           <><b>Cart:</b> the products in your cart, if you are signed in.</>,
           <><b>Messages and reviews:</b> what you write to us, and the reviews you post.</>,
+          <><b>Email signup:</b> your email address and the product page you were on, if you subscribe to our deals and updates.</>,
           <><b>Store visits:</b> the pages and products you view, what you add to your cart or buy, and details of your device and browser.</>,
         ]}
       />
@@ -46,6 +47,7 @@ export const PrivacyPolicyPage: React.FC = () => (
           'To take payment, deliver your downloads and help you with your order.',
           'To send order emails, password resets and replies to your messages.',
           'To ask for a review after you buy. Every review email has a link to stop them.',
+          'To send deals, new products and tips if you subscribed. Email us at any time to be taken off the list.',
           'To improve the store, fix errors and prevent misuse.',
           'To measure our ads and show our ads to people who visited the store.',
           'To keep the order and tax records the law asks for.',

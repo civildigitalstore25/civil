@@ -39,6 +39,7 @@ import EditProductPage from './pages/admin/EditProductPage';
 import AdminCatalogPage from './pages/admin/AdminCatalogPage';
 import AdminBannersPage from './pages/admin/AdminBannersPage';
 import AdminCommunityPopupPage from './pages/admin/AdminCommunityPopupPage';
+import AdminSubscribersPage from './pages/admin/AdminSubscribersPage';
 import AdminBlogPage from './pages/admin/AdminBlogPage';
 import AdminBlogAutoPage from './pages/admin/AdminBlogAutoPage';
 import AdminBlogEditorPage from './pages/admin/AdminBlogEditorPage';
@@ -218,6 +219,14 @@ function App() {
                     element={
                       <AdminRoute>
                         <AdminCommunityPopupPage />
+                      </AdminRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/subscribers"
+                    element={
+                      <AdminRoute>
+                        <AdminSubscribersPage />
                       </AdminRoute>
                     }
                   />
