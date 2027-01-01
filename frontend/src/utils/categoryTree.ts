@@ -12,17 +12,26 @@ export interface BrandNode extends CategoryNode {
   categories: CategoryNode[];
 }
 
-/** The admin's brands and categories that have products on sale, in the admin's order, with product counts. */
+/** Listing for products that have no brand or no category set in admin. */
+export const OTHER_GROUP = { name: 'Other', slug: 'other' };
+
+const brandNameOf = (product: Product) => (product.brand || product.software || product.company || '').trim();
+
+export const isUngrouped = (product: Product): boolean =>
+  !brandNameOf(product) || !(product.category || '').trim();
+
+/** The admin's brands and categories that have products on sale, in the admin's order, with product counts.
+ * Products without a brand or category also get a group of their own at the end. */
 export const buildCategoryTree = (products: Product[], brands: BrandRecord[]): BrandNode[] => {
   const onSale = products.filter((product) => product.status !== 'inactive' && product.status !== 'draft');
 
-  return brands
+  const tree = brands
     .map((brand) => {
       const brandName = brand.name.trim().toLowerCase();
       const brandSlug = brand.slug.toLowerCase();
       const brandProducts = onSale.filter((product) => {
-        const name = product.brand || product.software || product.company || '';
-        return name.trim().toLowerCase() === brandName || slugify(name) === brandSlug;
+        const name = brandNameOf(product);
+        return name.toLowerCase() === brandName || slugify(name) === brandSlug;
       });
 
       const categories = new Map<string, CategoryNode>(
@@ -46,4 +55,7 @@ export const buildCategoryTree = (products: Product[], brands: BrandRecord[]): B
       };
     })
     .filter((brand) => brand.count > 0);
+
+  const otherCount = onSale.filter(isUngrouped).length;
+  return otherCount > 0 ? [...tree, { ...OTHER_GROUP, count: otherCount, categories: [] }] : tree;
 };

@@ -22,7 +22,7 @@ import { productApi } from '../services/productApi';
 import { getNewArrivalProducts } from '../utils/productSelectors';
 import type { FilterState, Product } from '../types/product';
 import { categoryPath } from '../utils/categoryPath';
-import { buildCategoryTree } from '../utils/categoryTree';
+import { buildCategoryTree, isUngrouped, OTHER_GROUP } from '../utils/categoryTree';
 import { slugify } from '../utils/slugify';
 import NotFoundPage from './NotFoundPage';
 
@@ -50,7 +50,8 @@ export const ProductListingPage: React.FC = () => {
     : undefined;
   const routeIsBrand = Boolean(routeBrand);
   const brandParam = routeBrand ? routeBrand.slug.toLowerCase() : (searchParams.get('brand') || '').trim().toLowerCase();
-  const categoryParam = routeIsBrand ? '' : routeSlug || (searchParams.get('category') || '').trim().toLowerCase();
+  const showsOther = routeSlug === OTHER_GROUP.slug;
+  const categoryParam = routeIsBrand || showsOther ? '' : routeSlug || (searchParams.get('category') || '').trim().toLowerCase();
   const searchParam = (searchParams.get('search') || searchParams.get('q') || '').trim();
   const selectedBrand = brands.find((brand) => brand.slug.toLowerCase() === brandParam);
   const selectedCategory = (selectedBrand?.categories ?? brands.flatMap((brand) => brand.categories)).find(
@@ -58,7 +59,9 @@ export const ProductListingPage: React.FC = () => {
   );
 
   // A product can still use a category that was removed from the brand list, so fall back to its name.
-  const routeName = routeSlug
+  const routeName = showsOther
+    ? OTHER_GROUP.name
+    : routeSlug
     ? selectedCategory?.name ||
       selectedBrand?.name ||
       products.find((p) => p.category && (p.categorySlug || slugify(p.category)).toLowerCase() === routeSlug)?.category
@@ -140,15 +143,16 @@ export const ProductListingPage: React.FC = () => {
 
   const handleClearFilters = () => {
     setFilters(INITIAL_FILTERS);
-    if (searchParam || categoryParam || brandParam) {
+    if (searchParam || routeSlug || categoryParam || brandParam) {
       navigate('/products');
     }
   };
 
   const categoryTree = useMemo(() => buildCategoryTree(products, brands), [products, brands]);
   // A category address does not name its brand, so look the brand up.
-  const activeBrand = brandParam
-    ? categoryTree.find((brand) => brand.slug === brandParam)
+  const activeSlug = showsOther ? routeSlug : brandParam;
+  const activeBrand = activeSlug
+    ? categoryTree.find((brand) => brand.slug === activeSlug)
     : categoryTree.find((brand) => brand.categories.some((item) => item.slug === categoryParam));
 
   // Keep the search or collection the visitor is in when they change category.
@@ -187,6 +191,8 @@ export const ProductListingPage: React.FC = () => {
       } else if (filterParam === 'new-arrivals' || filterParam === 'new-arrival') {
         if (!newArrivalIds.has(product.id)) return false;
       }
+
+      if (showsOther && !isUngrouped(product)) return false;
 
       if (!usingServerSearch && brandParam) {
         const brandName = product.brand || product.software || product.company || '';
@@ -236,7 +242,7 @@ export const ProductListingPage: React.FC = () => {
       }
       return 0; // featured default order
     });
-  }, [products, serverSearchResults, filters, filterParam, brandParam, selectedBrandName, categoryParam, newArrivalIds]);
+  }, [products, serverSearchResults, filters, filterParam, brandParam, selectedBrandName, categoryParam, showsOther, newArrivalIds]);
 
   if (routeSlug && !routeName && !productsLoading && !brandsLoading) return <NotFoundPage />;
 
