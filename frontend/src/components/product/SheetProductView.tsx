@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import type { Product } from '../../types/product';
 import { useQuickBuy } from '../../hooks/useQuickBuy';
 import { buildAccessPlans, filledFaqs, hasLiveWindow, plainText, reviewStats } from '../../utils/productDisplay';
+import { productWhatsAppUrl } from '../../utils/productEnquiry';
 import { rupees } from '../home/homeKit';
 import ProductGallery from './ProductGallery';
 import ProductShareButtons from './ProductShareButtons';
@@ -237,7 +238,7 @@ export const SheetProductView: React.FC<SheetProductViewProps> = ({ product, tot
           <p className="text-[15px] font-semibold sm:mt-4">
             Question first?{' '}
             <a
-              href={`https://wa.me/918807423228?text=${encodeURIComponent(`Hi, I am interested in ${product.name}`)}`}
+              href={productWhatsAppUrl(product)}
               target="_blank"
               rel="noreferrer"
               className="underline decoration-[#25D366] decoration-3 underline-offset-4"

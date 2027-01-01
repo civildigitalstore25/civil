@@ -4,12 +4,17 @@ import WhatsAppIcon from './WhatsAppIcon';
 interface WhatsAppButtonProps {
   /** On small screens, show a smaller green circular icon above sticky bars. */
   compactOnMobile?: boolean;
+  /** Chat link with a ready-written message. Left out, the chat opens empty. */
+  href?: string;
 }
 
-export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({ compactOnMobile = false }) => {
+export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
+  compactOnMobile = false,
+  href = 'https://wa.me/918807423228',
+}) => {
   return (
     <a
-      href="https://wa.me/918807423228"
+      href={href}
       target="_blank"
       rel="noreferrer"
       aria-label="WhatsApp chat"

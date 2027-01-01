@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Download, Eye, ShieldCheck, Zap } from 'lucide-react';
@@ -16,6 +16,7 @@ import {
   plainText,
   reviewStats,
 } from '../../utils/productDisplay';
+import { productWhatsAppUrl } from '../../utils/productEnquiry';
 import { useNow } from '../../hooks/useNow';
 import OfferCountdown from './OfferCountdown';
 import WhatsAppIcon from '../common/WhatsAppIcon';
@@ -24,9 +25,11 @@ interface ProductInfoSectionProps {
   product: Product;
   /** Live view total from session-deduped tracking (SoftzCart-style). */
   totalViews?: number;
+  /** Told the WhatsApp link for the picked plan and quantity, so the floating chat button sends the same. */
+  onWhatsAppUrlChange?: (url: string) => void;
 }
 
-export const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({ product, totalViews = 0 }) => {
+export const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({ product, totalViews = 0, onWhatsAppUrlChange }) => {
   const { addToCart } = useCart();
   const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
@@ -41,6 +44,8 @@ export const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({ product,
   const plans = useMemo(() => buildAccessPlans(product), [product, free.status, deal.status]); // eslint-disable-line react-hooks/exhaustive-deps
   const [selectedId, setSelectedId] = useState(plans[0]?.id || '');
   const selected = plans.find((plan) => plan.id === selectedId) || plans[0];
+  const whatsAppUrl = productWhatsAppUrl(product, { plan: selected, quantity });
+  useEffect(() => onWhatsAppUrlChange?.(whatsAppUrl), [onWhatsAppUrlChange, whatsAppUrl]);
   const reviews = reviewStats(product);
   const brand = displayText(product.brand || product.company);
   const category = displayText(product.category);
@@ -218,7 +223,7 @@ export const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({ product,
             {/* Desktop / tablet actions */}
             <div className="hidden sm:flex sm:flex-col sm:gap-2">
               <a
-                href={`https://wa.me/918807423228?text=${encodeURIComponent(`Hi, I am interested in ${product.name}`)}`}
+                href={whatsAppUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] py-3 text-sm font-extrabold text-white shadow-sm shadow-[#25D366]/25 transition-all"

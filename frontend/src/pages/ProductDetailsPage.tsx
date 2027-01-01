@@ -24,6 +24,7 @@ import { useProductViewTracking } from '../hooks/useProductViewTracking';
 import { trackViewContent } from '../utils/storeAnalytics';
 import { getProductListingLink } from '../utils/categoryPath';
 import { buildAccessPlans } from '../utils/productDisplay';
+import { productWhatsAppUrl } from '../utils/productEnquiry';
 import type { Product } from '../types/product';
 import type { ReviewSummary } from '../types/review';
 import { reviewApi } from '../services/reviewApi';
@@ -42,6 +43,7 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
   const canEditProduct =
     isAdmin && (currentUser?.role === 'superadmin' || Boolean(currentUser?.permissions?.includes('products')));
   const [editing, setEditing] = useState(false);
+  const [pickedWhatsAppUrl, setPickedWhatsAppUrl] = useState('');
   const [editNotice, setEditNotice] = useState<string | null>(null);
   const searchSlug = slug || id || '';
 
@@ -218,7 +220,7 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
 
           {/* Right: Product Information (6 cols lg) */}
           <div className="lg:col-span-6 w-full">
-            <ProductInfoSection product={displayProduct || product} totalViews={totalViews} />
+            <ProductInfoSection product={displayProduct || product} totalViews={totalViews} onWhatsAppUrlChange={setPickedWhatsAppUrl} />
           </div>
         </div>
 
@@ -239,7 +241,7 @@ export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ product:
       <Footer />
 
       {/* Floating WhatsApp — icon-only on mobile above sticky buttons, full chip on desktop */}
-      <WhatsAppButton compactOnMobile />
+      <WhatsAppButton compactOnMobile href={(!sheetView && pickedWhatsAppUrl) || productWhatsAppUrl(product)} />
     </div>
   );
 };
