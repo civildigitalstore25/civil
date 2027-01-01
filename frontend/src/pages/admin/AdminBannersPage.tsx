@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import BannerProductsEditor from '../../components/admin/BannerProductsEditor';
 import { adminButtonClass } from '../../components/admin/AdminPageToolbar';
 import { DualBannerRow } from '../../components/home/HomeBanners';
 import { bannerApi, type BannerRecord, type BannerSlot } from '../../services/bannerApi';
@@ -188,6 +189,8 @@ export const AdminBannersPage: React.FC = () => {
   return (
     <AdminLayout title="Homepage Banners">
       <div className="space-y-5">
+        <BannerProductsEditor />
+
         <div>
           <h2 className="text-lg font-extrabold text-slate-900">Homepage carousel</h2>
           <p className="mt-1 text-sm text-slate-500">

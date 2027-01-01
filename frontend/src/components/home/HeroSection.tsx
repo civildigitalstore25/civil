@@ -2,11 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Download, IndianRupee, MessageCircle, Smartphone } from 'lucide-react';
 import { useProducts } from '../../context/ProductContext';
-import { lowestPriceOf, useQuickBuy } from '../../hooks/useQuickBuy';
+import { useQuickBuy } from '../../hooks/useQuickBuy';
 import { fetchTopProductSlugs } from '../../services/topProductsApi';
-import { BANNER_JOBS, rupees, withProducts } from './homeKit';
-
-const BANNER_SIZE = 6;
+import { bannerProductsApi, type BannerPick } from '../../services/bannerProductsApi';
+import { bestSellerEntries, pickedEntries, rupees } from './homeKit';
 
 const PROMISES = [
   { icon: Smartphone, text: 'Pay by UPI, card or net banking' },
@@ -21,31 +20,23 @@ export const HeroSection: React.FC = () => {
   const [picked, setPicked] = useState('');
   /** The banner moves through the products by itself until the visitor touches it. */
   const [auto, setAuto] = useState(true);
-  const [topSlugs, setTopSlugs] = useState<string[] | null>(null);
+  const [order, setOrder] = useState<{ picks: BannerPick[]; topSlugs: string[] } | null>(null);
 
   useEffect(() => {
     let ignore = false;
-    fetchTopProductSlugs().then((slugs) => {
-      if (!ignore) setTopSlugs(slugs);
+    Promise.all([bannerProductsApi.getForHome(), fetchTopProductSlugs()]).then(([picks, topSlugs]) => {
+      if (!ignore) setOrder({ picks, topSlugs });
     });
     return () => {
       ignore = true;
     };
   }, []);
 
-  // Highest paid sales value first, then the higher priced product.
   const jobs = useMemo(() => {
-    if (!topSlugs) return [];
-    const rankOf = (slug: string) => {
-      const index = topSlugs.indexOf(slug);
-      return index === -1 ? topSlugs.length : index;
-    };
-    return withProducts(BANNER_JOBS, products)
-      .map((entry) => ({ ...entry, price: lowestPriceOf(entry.product) }))
-      .filter((entry) => entry.price > 0)
-      .sort((a, b) => rankOf(a.slug) - rankOf(b.slug) || b.price - a.price)
-      .slice(0, BANNER_SIZE);
-  }, [products, topSlugs]);
+    if (!order) return [];
+    const picked = pickedEntries(products, order.picks);
+    return picked.length > 0 ? picked : bestSellerEntries(products, order.topSlugs);
+  }, [products, order]);
   const current = jobs.find((entry) => entry.slug === picked) ?? jobs[0];
   const lowest = jobs.length > 0 ? Math.min(...jobs.map((entry) => entry.price)) : 0;
   const added = current ? inCart(current.product) : false;
@@ -96,7 +87,7 @@ export const HeroSection: React.FC = () => {
                         active ? 'bg-[#0D1B2A] text-white' : 'bg-white/55 hover:bg-white'
                       }`}
                     >
-                      {entry.job}
+                      <span className="line-clamp-3 sm:line-clamp-2">{entry.job}</span>
                       <span className={`shrink-0 text-xs sm:text-base ${active ? 'text-[#FFB81C]' : ''}`}>
                         {rupees(entry.price)}
                       </span>
@@ -177,7 +168,7 @@ export const HeroSection: React.FC = () => {
               </div>
             </article>
           ) : (
-            (loading || !topSlugs) && <div className="aspect-[4/3] w-full rounded-2xl bg-white/50" aria-hidden="true" />
+            (loading || !order) && <div className="aspect-[4/3] w-full rounded-2xl bg-white/50" aria-hidden="true" />
           )}
         </div>
       </div>
