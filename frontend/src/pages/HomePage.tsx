@@ -11,6 +11,7 @@ import BestSellersSection from '../components/home/BestSellersSection';
 import NewArrivalsSection from '../components/home/NewArrivalsSection';
 import HomeProductShowcase from '../components/home/HomeProductShowcase';
 import HomeReviewsSection from '../components/home/HomeReviewsSection';
+import TrustedBrandsSection from '../components/home/TrustedBrandsSection';
 import WhatsAppButton from '../components/common/WhatsAppButton';
 import AuthSuccessBanner from '../components/common/AuthSuccessBanner';
 
@@ -55,6 +56,9 @@ export const HomePage = () => {
 
         {/* 6. Verified Customer Reviews */}
         <HomeReviewsSection />
+
+        {/* 7. Moving brand logos */}
+        <TrustedBrandsSection />
       </main>
 
       {/* Footer */}
