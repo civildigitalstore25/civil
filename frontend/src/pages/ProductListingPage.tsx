@@ -6,6 +6,7 @@ import Header from '../components/layout/Header';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import ProductCard from '../components/common/ProductCard';
+import CategoryPills from '../components/filter/CategoryPills';
 import FilterSidebar from '../components/filter/FilterSidebar';
 import MobileFilterDrawer from '../components/filter/MobileFilterDrawer';
 import WhatsAppButton from '../components/common/WhatsAppButton';
@@ -19,29 +20,19 @@ import { useProducts } from '../context/ProductContext';
 import { useBackendBrands } from '../hooks/useBackendBrands';
 import { productApi } from '../services/productApi';
 import { getNewArrivalProducts } from '../utils/productSelectors';
-import type { FilterState, Product, ProductCategory } from '../types/product';
+import type { FilterState, Product } from '../types/product';
 import { categoryPath } from '../utils/categoryPath';
+import { buildCategoryTree } from '../utils/categoryTree';
 import { slugify } from '../utils/slugify';
 import NotFoundPage from './NotFoundPage';
 
 const INITIAL_FILTERS: FilterState = {
-  categories: [],
-  software: [],
-  fileFormats: [],
   minPrice: 0,
   maxPrice: 20000,
   minRating: 0,
   sortBy: 'featured',
   searchQuery: ''
 };
-
-const CATEGORY_PILLS: { label: string; value: ProductCategory | 'All' }[] = [
-  { label: 'All', value: 'All' },
-  { label: 'Softwares', value: 'Softwares' },
-  { label: 'Excel Sheets', value: 'Excel Sheets' },
-  { label: 'eBooks', value: 'eBooks' },
-  { label: 'Projects', value: 'Projects' }
-];
 
 export const ProductListingPage: React.FC = () => {
   const { products, loading: productsLoading } = useProducts();
@@ -154,12 +145,28 @@ export const ProductListingPage: React.FC = () => {
     }
   };
 
-  const handleQuickCategorySelect = (cat: ProductCategory | 'All') => {
-    if (cat === 'All') {
-      setFilters((prev) => ({ ...prev, categories: [] }));
-    } else {
-      setFilters((prev) => ({ ...prev, categories: [cat] }));
-    }
+  const categoryTree = useMemo(() => buildCategoryTree(products, brands), [products, brands]);
+  // A category address does not name its brand, so look the brand up.
+  const activeBrand = brandParam
+    ? categoryTree.find((brand) => brand.slug === brandParam)
+    : categoryTree.find((brand) => brand.categories.some((item) => item.slug === categoryParam));
+
+  // Keep the search or collection the visitor is in when they change category.
+  const listingLink = (slug: string) => {
+    const kept = new URLSearchParams();
+    if (searchParam) kept.set('search', searchParam);
+    if (filterParam) kept.set('filter', filterParam);
+    const query = kept.toString();
+    return `${slug ? categoryPath(slug) : '/products'}${query ? `?${query}` : ''}`;
+  };
+
+  const categoryNav = {
+    categoryTree,
+    activeBrandSlug: activeBrand?.slug ?? '',
+    activeCategorySlug: categoryParam,
+    listingLink,
+    // Counts cover the whole catalogue, so they would be wrong inside a search or collection.
+    showCounts: !searchParam && !filterParam,
   };
 
   const selectedBrandName = selectedBrand?.name.trim().toLowerCase();
@@ -200,21 +207,6 @@ export const ProductListingPage: React.FC = () => {
         }
       }
 
-      // Category filter
-      if (filters.categories.length > 0 && !filters.categories.includes(product.category)) {
-        return false;
-      }
-      // Software filter
-      if (filters.software.length > 0 && !filters.software.includes(product.software)) {
-        return false;
-      }
-      // File Format filter
-      if (filters.fileFormats.length > 0) {
-        const hasFormat = filters.fileFormats.some((fmt) =>
-          product.format.toUpperCase().includes(fmt.toUpperCase())
-        );
-        if (!hasFormat) return false;
-      }
       // Price range
       if (product.price > filters.maxPrice) {
         return false;
@@ -245,9 +237,6 @@ export const ProductListingPage: React.FC = () => {
       return 0; // featured default order
     });
   }, [products, serverSearchResults, filters, filterParam, brandParam, selectedBrandName, categoryParam, newArrivalIds]);
-
-  const activeCategoryPill =
-    filters.categories.length === 1 ? filters.categories[0] : 'All';
 
   if (routeSlug && !routeName && !productsLoading && !brandsLoading) return <NotFoundPage />;
 
@@ -347,6 +336,7 @@ export const ProductListingPage: React.FC = () => {
               filters={filters}
               onFilterChange={handleFilterChange}
               onClearFilters={handleClearFilters}
+              {...categoryNav}
             />
           </div>
 
@@ -354,23 +344,29 @@ export const ProductListingPage: React.FC = () => {
           <div className="lg:col-span-9 space-y-6">
             {/* Top Toolbar: Search + Quick Category Pills + Sort Dropdown */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm divide-y divide-slate-100">
-              {/* Category Quick Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-4 py-3">
-                {CATEGORY_PILLS.map((pill) => (
-                  <button
-                    key={pill.label}
-                    type="button"
-                    onClick={() => handleQuickCategorySelect(pill.value)}
-                    className={`text-xs font-bold px-4 py-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-                      activeCategoryPill === pill.value
-                        ? 'bg-[#F5A623] text-white shadow-md shadow-amber-500/20'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {pill.label}
-                  </button>
-                ))}
-              </div>
+              {/* Brand row, then the categories of the open brand */}
+              <CategoryPills
+                label="Brands"
+                allLabel="All"
+                allTo={listingLink('')}
+                items={categoryTree}
+                activeSlug={categoryNav.activeBrandSlug}
+                linkFor={listingLink}
+                showCounts={categoryNav.showCounts}
+              />
+              {activeBrand && activeBrand.categories.length > 0 && (
+                <CategoryPills
+                  key={activeBrand.slug}
+                  label={`${activeBrand.name} categories`}
+                  allLabel={`All ${activeBrand.name}`}
+                  allTo={listingLink(activeBrand.slug)}
+                  items={activeBrand.categories}
+                  activeSlug={categoryParam}
+                  linkFor={listingLink}
+                  showCounts={categoryNav.showCounts}
+                  small
+                />
+              )}
 
               {/* Count & Sort Selector */}
               <div className="flex items-center justify-between gap-3 px-4 py-3">
@@ -446,6 +442,7 @@ export const ProductListingPage: React.FC = () => {
         onFilterChange={handleFilterChange}
         onClearFilters={handleClearFilters}
         resultsCount={filteredProducts.length}
+        {...categoryNav}
       />
 
       {/* Reusable Footer */}

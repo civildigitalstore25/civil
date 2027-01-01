@@ -220,9 +220,6 @@ export interface Product {
 }
 
 export interface FilterState {
-  categories: ProductCategory[];
-  software: SoftwareCompatibility[];
-  fileFormats: string[];
   minPrice: number;
   maxPrice: number;
   minRating: number;

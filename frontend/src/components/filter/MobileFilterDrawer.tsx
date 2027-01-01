@@ -1,8 +1,8 @@
 import React from 'react';
 import type { FilterState } from '../../types/product';
-import FilterSidebar from './FilterSidebar';
+import FilterSidebar, { type CategoryNavProps } from './FilterSidebar';
 
-interface MobileFilterDrawerProps {
+interface MobileFilterDrawerProps extends CategoryNavProps {
   isOpen: boolean;
   onClose: () => void;
   filters: FilterState;
@@ -17,7 +17,8 @@ export const MobileFilterDrawer: React.FC<MobileFilterDrawerProps> = ({
   filters,
   onFilterChange,
   onClearFilters,
-  resultsCount
+  resultsCount,
+  ...categoryNav
 }) => {
   if (!isOpen) return null;
 
@@ -46,6 +47,7 @@ export const MobileFilterDrawer: React.FC<MobileFilterDrawerProps> = ({
             filters={filters}
             onFilterChange={onFilterChange}
             onClearFilters={onClearFilters}
+            {...categoryNav}
           />
         </div>
 

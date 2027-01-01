@@ -1,44 +1,45 @@
 import React from 'react';
-import type { FilterState, ProductCategory, SoftwareCompatibility } from '../../types/product';
+import { Link } from 'react-router-dom';
+import type { FilterState } from '../../types/product';
+import type { BrandNode } from '../../utils/categoryTree';
 
-interface FilterSidebarProps {
+/** The store's categories and which one is open. */
+export interface CategoryNavProps {
+  categoryTree: BrandNode[];
+  activeBrandSlug: string;
+  activeCategorySlug: string;
+  /** Address of a brand or category listing; an empty slug is the full catalogue. */
+  listingLink: (slug: string) => string;
+  showCounts: boolean;
+}
+
+interface FilterSidebarProps extends CategoryNavProps {
   filters: FilterState;
   onFilterChange: (updated: Partial<FilterState>) => void;
   onClearFilters: () => void;
 }
 
-const CATEGORY_OPTIONS: ProductCategory[] = ['Softwares', 'Excel Sheets', 'eBooks', 'Projects'];
-const SOFTWARE_OPTIONS: SoftwareCompatibility[] = ['AutoCAD', 'Revit', 'SketchUp', '3ds Max', 'Lumion', 'Tekla'];
-const FORMAT_OPTIONS = ['RFA', 'RVT', 'DWG', 'XLSX', 'PDF', 'SKP', 'MAX', 'MPP'];
+const categoryLinkClass = (isActive: boolean) =>
+  `flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
+    isActive ? 'bg-amber-50 font-bold text-[#B45309]' : 'font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+  }`;
 
 export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   filters,
   onFilterChange,
-  onClearFilters
+  onClearFilters,
+  categoryTree,
+  activeBrandSlug,
+  activeCategorySlug,
+  listingLink,
+  showCounts
 }) => {
-  const handleCategoryToggle = (cat: ProductCategory) => {
-    const isSelected = filters.categories.includes(cat);
-    const newCategories = isSelected
-      ? filters.categories.filter((c) => c !== cat)
-      : [...filters.categories, cat];
-    onFilterChange({ categories: newCategories });
-  };
-
-  const handleSoftwareToggle = (soft: SoftwareCompatibility) => {
-    const isSelected = filters.software.includes(soft);
-    const newSoftware = isSelected
-      ? filters.software.filter((s) => s !== soft)
-      : [...filters.software, soft];
-    onFilterChange({ software: newSoftware });
-  };
-
-  const handleFormatToggle = (fmt: string) => {
-    const isSelected = filters.fileFormats.includes(fmt);
-    const newFormats = isSelected
-      ? filters.fileFormats.filter((f) => f !== fmt)
-      : [...filters.fileFormats, fmt];
-    onFilterChange({ fileFormats: newFormats });
-  };
+  const categoryLink = (name: string, slug: string, count: number | undefined, isActive: boolean) => (
+    <Link to={listingLink(slug)} aria-current={isActive ? 'page' : undefined} className={categoryLinkClass(isActive)}>
+      <span>{name}</span>
+      {showCounts && count !== undefined && <span className="font-semibold text-slate-500">{count}</span>}
+    </Link>
+  );
 
   return (
     <aside className="w-full bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-6">
@@ -59,74 +60,27 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
         </button>
       </div>
 
-      {/* Category Filter */}
-      <div className="space-y-3">
+      {/* Brands, with the categories of the open brand */}
+      <nav aria-label="Product categories" className="space-y-3">
         <h4 className="text-xs font-extrabold uppercase text-slate-400 tracking-wider">Category</h4>
-        <div className="space-y-2">
-          <label className="flex items-center gap-2.5 text-xs text-slate-700 font-medium cursor-pointer hover:text-slate-900">
-            <input
-              type="checkbox"
-              checked={filters.categories.length === 0}
-              onChange={() => onFilterChange({ categories: [] })}
-              className="accent-[#F5A623] rounded w-4 h-4"
-            />
-            <span>All Categories</span>
-          </label>
-          {CATEGORY_OPTIONS.map((cat) => (
-            <label key={cat} className="flex items-center gap-2.5 text-xs text-slate-700 font-medium cursor-pointer hover:text-slate-900">
-              <input
-                type="checkbox"
-                checked={filters.categories.includes(cat)}
-                onChange={() => handleCategoryToggle(cat)}
-                className="accent-[#F5A623] rounded w-4 h-4"
-              />
-              <span>{cat}</span>
-            </label>
+        <ul className="space-y-0.5">
+          <li>{categoryLink('All Categories', '', undefined, !activeBrandSlug && !activeCategorySlug)}</li>
+          {categoryTree.map((brand) => (
+            <li key={brand.slug}>
+              {categoryLink(brand.name, brand.slug, brand.count, brand.slug === activeBrandSlug && !activeCategorySlug)}
+              {brand.slug === activeBrandSlug && brand.categories.length > 0 && (
+                <ul className="my-1 ml-3 space-y-0.5 border-l border-slate-200 pl-2">
+                  {brand.categories.map((category) => (
+                    <li key={category.slug}>
+                      {categoryLink(category.name, category.slug, category.count, category.slug === activeCategorySlug)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
           ))}
-        </div>
-      </div>
-
-      {/* Software Compatibility Filter */}
-      <div className="space-y-3 pt-4 border-t border-slate-200">
-        <h4 className="text-xs font-extrabold uppercase text-slate-400 tracking-wider">Software Compatibility</h4>
-        <div className="space-y-2">
-          {SOFTWARE_OPTIONS.map((soft) => (
-            <label key={soft} className="flex items-center gap-2.5 text-xs text-slate-700 font-medium cursor-pointer hover:text-slate-900">
-              <input
-                type="checkbox"
-                checked={filters.software.includes(soft)}
-                onChange={() => handleSoftwareToggle(soft)}
-                className="accent-[#F5A623] rounded w-4 h-4"
-              />
-              <span>{soft}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
-      {/* File Format Filter */}
-      <div className="space-y-3 pt-4 border-t border-slate-200">
-        <h4 className="text-xs font-extrabold uppercase text-slate-400 tracking-wider">File Format</h4>
-        <div className="flex flex-wrap gap-2">
-          {FORMAT_OPTIONS.map((fmt) => {
-            const isSelected = filters.fileFormats.includes(fmt);
-            return (
-              <button
-                key={fmt}
-                type="button"
-                onClick={() => handleFormatToggle(fmt)}
-                className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#F5A623] text-white border-[#F5A623]'
-                    : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
-                }`}
-              >
-                {fmt}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+        </ul>
+      </nav>
 
       {/* Price Range Filter */}
       <div className="space-y-3 pt-4 border-t border-slate-200">
