@@ -4,6 +4,9 @@ import { useCart } from '../context/CartContext';
 import type { Product } from '../types/product';
 import { buildAccessPlans, cheapestPlan } from '../utils/productDisplay';
 
+/** Price of the lowest priced plan, the one a quick buy adds. */
+export const lowestPriceOf = (product: Product) => cheapestPlan(buildAccessPlans(product))?.priceINR ?? 0;
+
 /** Add a product to the cart on its lowest priced plan, the same line a product card adds. */
 export const useQuickBuy = () => {
   const { cartItems, addToCart } = useCart();
@@ -13,8 +16,6 @@ export const useQuickBuy = () => {
     const plan = cheapestPlan(buildAccessPlans(product));
     return plan ? `${product.id}::${plan.id}` : '';
   };
-
-  const priceOf = (product: Product) => cheapestPlan(buildAccessPlans(product))?.priceINR ?? 0;
 
   const inCart = (product: Product) => cartItems.some((item) => item.id === cartIdOf(product));
 
@@ -40,5 +41,5 @@ export const useQuickBuy = () => {
 
   const goToCheckout = useCallback(() => navigate('/checkout'), [navigate]);
 
-  return { addOnce, inCart, priceOf, goToCheckout };
+  return { addOnce, inCart, priceOf: lowestPriceOf, goToCheckout };
 };

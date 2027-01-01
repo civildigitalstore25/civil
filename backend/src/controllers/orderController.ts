@@ -349,6 +349,42 @@ export const getRecentPurchases = async (req: AuthRequest, res: Response): Promi
   }
 };
 
+const TOP_PRODUCTS_TTL_MS = 10 * 60 * 1000;
+let topProductsCache: { slugs: string[]; loadedAt: number } | null = null;
+
+/**
+ * GET /api/orders/top-products - slugs of products on sale, highest paid sales value first.
+ * Only the order is public: no amounts or counts. Free orders and cancelled orders do not count.
+ */
+export const getTopProducts = async (_req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (!topProductsCache || Date.now() - topProductsCache.loadedAt > TOP_PRODUCTS_TTL_MS) {
+      const orders = await Order.find({ paymentStatus: 'Paid', status: { $ne: 'Cancelled' } })
+        .select('items')
+        .lean();
+      const salesById = new Map<string, number>();
+      for (const order of orders) {
+        for (const item of order.items ?? []) {
+          // Order lines can hold "productId::plan".
+          const id = String(item.productId || '').split('::')[0] || '';
+          const sales = Number(item.price) * Number(item.quantity);
+          if (/^[0-9a-fA-F]{24}$/.test(id) && sales > 0) salesById.set(id, (salesById.get(id) ?? 0) + sales);
+        }
+      }
+      const products = salesById.size
+        ? await Product.find({ _id: { $in: [...salesById.keys()] }, status: 'active' }).select('slug').lean()
+        : [];
+      const slugs = products
+        .sort((a, b) => (salesById.get(String(b._id)) ?? 0) - (salesById.get(String(a._id)) ?? 0))
+        .map((product) => String(product.slug || ''))
+        .filter(Boolean);
+      topProductsCache = { slugs, loadedAt: Date.now() };
+    }
+    res.json({ success: true, slugs: topProductsCache.slugs });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: 'Failed to load top products', error: error.message });
+  }
+};
 
 /** GET /api/orders/guest/:orderId?token=... - a guest views their order with the secret link (no login). */
 export const getGuestOrder = async (req: AuthRequest, res: Response): Promise<void> => {

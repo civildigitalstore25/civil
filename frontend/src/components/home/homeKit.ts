@@ -1,13 +1,21 @@
 import type { Product } from '../../types/product';
 
-/** The store's own Excel sheets and tools, by the job a visitor needs done. */
-export const HOME_JOBS = [
+/**
+ * Products the home page banner may show, by the job a visitor needs done. The banner picks the
+ * best sellers among these. Third-party software and publishers' books stay out until the store
+ * confirms it may resell them.
+ */
+export const BANNER_JOBS = [
   { slug: 'rate-analysis-excel-sheet-material-quantity-calculator', job: 'Work out rates and materials' },
+  { slug: 'rcc-rate-analysis-excel-sheet-beam-slab-quantity-calculator', job: 'RCC rates for beam and slab' },
   { slug: 'two-way-slab-steel-quantity-calculation-excel-sheet-bbs', job: 'Bar schedule for a slab' },
+  { slug: 'one-way-slab-steel-quantity-calculation-excel-sheet-bbs', job: 'Steel for a one-way slab' },
   { slug: 'steel-quantity-calculation-of-column-excel-sheet', job: 'Count column steel' },
   { slug: 'footing-steel-quantity-calculation-excel-sheet', job: 'Count footing steel' },
   { slug: '500-contracts-and-agreement-templates', job: 'Write a contract' },
   { slug: 'autocad-batch-pdf-publishing-lisp', job: 'Print many drawings to PDF' },
+  { slug: 'autocad-house-floor-plan-collection', job: 'Plan a house' },
+  { slug: 'bar-bending-schedule-bbs', job: 'Learn bar bending schedules' },
 ] as const;
 
 /** The estimating sheets offered together, in the order a building goes up. */

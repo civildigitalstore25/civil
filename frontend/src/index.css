@@ -30,6 +30,57 @@
   }
 }
 
+/* Home page banner: the picked product swings in, and a bar on its button times the next one. */
+@keyframes hero-product-in {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateX(48px) rotateY(-28deg) scale(0.88);
+  }
+}
+
+@keyframes hero-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.hero-product-in {
+  animation: hero-product-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+.hero-text-in {
+  animation: hero-text-in 0.35s ease-out;
+}
+
+.hero-progress {
+  transform-origin: left;
+  animation: hero-progress 4.5s linear;
+}
+
+.hero-picker:hover .hero-progress,
+.hero-picker:focus-within .hero-progress {
+  animation-play-state: paused;
+}
+
+/* Without the bar's animation the banner also stops moving on by itself. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-product-in,
+  .hero-text-in,
+  .hero-progress {
+    animation: none;
+  }
+  .hero-progress {
+    display: none;
+  }
+}
+
 /* One-line auto-scrolling reviews strip (track holds the list twice for a seamless loop). */
 @keyframes reviews-marquee {
   from {

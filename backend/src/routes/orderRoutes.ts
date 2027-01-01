@@ -6,6 +6,7 @@ import {
   getAdminOrders,
   updateOrderStatus,
   getRecentPurchases,
+  getTopProducts,
   getGuestOrder,
   requestClaimOrders,
   confirmClaimOrders,
@@ -39,6 +40,9 @@ router.get('/admin', authenticate, authorizeRoles('admin', 'superadmin'), getAdm
 
 // Public social-proof toast (must be before /:id)
 router.get('/recent-purchases', getRecentPurchases);
+
+// Public best-selling order for the home page banner (must be before /:id)
+router.get('/top-products', getTopProducts);
 
 // Guest order page (secret token link from the order email) - must be before /:id
 router.get('/guest/:orderId', guestLimiter, getGuestOrder);
