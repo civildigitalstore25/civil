@@ -21,6 +21,7 @@ import SlugResolver from './routes/SlugResolver';
 import ScrollToTop from './components/common/ScrollToTop';
 import MetaPixelTracker from './components/common/MetaPixelTracker';
 import RecentPurchaseToast from './components/common/RecentPurchaseToast';
+import CommunityPopup from './components/common/CommunityPopup';
 
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import AdminRoute from './components/auth/AdminRoute';
@@ -33,6 +34,7 @@ import AddProductPage from './pages/admin/AddProductPage';
 import EditProductPage from './pages/admin/EditProductPage';
 import AdminCatalogPage from './pages/admin/AdminCatalogPage';
 import AdminBannersPage from './pages/admin/AdminBannersPage';
+import AdminCommunityPopupPage from './pages/admin/AdminCommunityPopupPage';
 import AdminBlogPage from './pages/admin/AdminBlogPage';
 import AdminBlogEditorPage from './pages/admin/AdminBlogEditorPage';
 import AdminCouponsPage from './pages/admin/AdminCouponsPage';
@@ -59,6 +61,7 @@ function App() {
                 <ScrollToTop />
                 <MetaPixelTracker />
                 <RecentPurchaseToast />
+                <CommunityPopup />
                 <Routes>
                   {/* Public General Routes */}
                   <Route path="/" element={<HomePage />} />
@@ -187,6 +190,14 @@ function App() {
                     element={
                       <AdminRoute>
                         <AdminBannersPage />
+                      </AdminRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/whatsapp-popup"
+                    element={
+                      <AdminRoute>
+                        <AdminCommunityPopupPage />
                       </AdminRoute>
                     }
                   />

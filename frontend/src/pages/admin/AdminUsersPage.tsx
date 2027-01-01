@@ -18,6 +18,7 @@ import {
   Users,
   X,
   type LucideIcon,
+  MessageCircle,
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import AdminPageToolbar from '../../components/admin/AdminPageToolbar';
@@ -51,6 +52,7 @@ const MENU_GROUPS: { title: string; options: MenuOption[] }[] = [
       { key: 'draft-products', label: 'Draft Products', icon: FileEdit },
       { key: 'categories', label: 'Brands & Categories', icon: FolderTree },
       { key: 'banners', label: 'Homepage Banners', icon: Image },
+      { key: 'whatsapp-popup', label: 'WhatsApp Popup', icon: MessageCircle },
       { key: 'blog', label: 'Blog Posts', icon: FileText },
     ],
   },
