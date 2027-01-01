@@ -5,7 +5,7 @@ export const STORE_CONTACT = {
   phoneHref: 'tel:+918807423228',
   whatsapp: 'https://wa.me/918807423228',
   address: 'Civil DigitalStore, 2/308, Main Road, Pillayarpatti, Vallam, Tamil Nadu 613403',
-  /** Required by the Consumer Protection (E-Commerce) Rules. Fill in before the pages go live. */
+  /** Required by the Consumer Protection (E-Commerce) Rules. While empty, only the store name is shown. */
   grievanceOfficer: '',
 } as const;
 

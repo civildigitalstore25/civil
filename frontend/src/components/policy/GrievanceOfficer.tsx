@@ -6,9 +6,7 @@ export const GrievanceOfficer: React.FC = () => (
   <div className="space-y-2">
     <p>
       <span className="font-bold text-slate-900">Grievance officer: </span>
-      {STORE_CONTACT.grievanceOfficer || (
-        <mark className="bg-amber-200 px-1.5 py-0.5 rounded font-semibold">name to be added</mark>
-      )}
+      {STORE_CONTACT.grievanceOfficer ? `${STORE_CONTACT.grievanceOfficer}, Civil DigitalStore` : 'Civil DigitalStore'}
     </p>
     <p>
       Email{' '}
