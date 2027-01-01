@@ -8,24 +8,8 @@ const OPEN_AFTER_MS = 15_000;
 const TYPING_RETRY_MS = 5_000;
 const ASK_AGAIN_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Never interrupt signing in, paying or the admin panel. */
-const HIDDEN_PREFIXES = [
-  '/admin',
-  '/login',
-  '/register',
-  '/forgot-password',
-  '/reset-password',
-  '/cart',
-  '/checkout',
-  '/payment',
-  '/order',
-  '/claim-orders',
-  '/account',
-  '/my-orders',
-];
-
-const isHidden = (pathname: string) =>
-  HIDDEN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+/** Shown to every visitor, signed in or not, on all pages except the admin panel. */
+const isHidden = (pathname: string) => pathname === '/admin' || pathname.startsWith('/admin/');
 
 const readSaved = () => {
   try {
