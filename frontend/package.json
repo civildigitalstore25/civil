@@ -21,6 +21,7 @@
     "@tiptap/pm": "^3.31.3",
     "@tiptap/react": "^3.31.3",
     "@tiptap/starter-kit": "^3.31.3",
+    "libphonenumber-js": "^1.13.19",
     "lucide-react": "^1.48.0",
     "posthog-js": "^1.457.4",
     "react": "^19.2.8",

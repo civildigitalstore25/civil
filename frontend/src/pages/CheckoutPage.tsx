@@ -11,6 +11,8 @@ import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/authService';
 import { paymentService } from '../services/paymentService';
 import CouponCard from '../components/cart/CouponCard';
+import WhatsAppNumberField from '../components/cart/WhatsAppNumberField';
+import { readWhatsAppNumber, splitWhatsAppNumber } from '../utils/whatsappNumber';
 import { trackInitiateCheckout } from '../utils/storeAnalytics';
 import posthog, { isPostHogEnabled } from '../posthog';
 import { posthogLog } from '../posthogLogs';
@@ -25,7 +27,8 @@ export const CheckoutPage: React.FC = () => {
 
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
   const [customerEmail, setCustomerEmail] = useState(currentUser?.email || '');
-  const [customerPhone, setCustomerPhone] = useState(currentUser?.phone || '');
+  const [whatsApp, setWhatsApp] = useState(() => splitWhatsAppNumber(currentUser?.phone || ''));
+  const [whatsAppError, setWhatsAppError] = useState<string | null>(null);
   const [shippingAddress, setShippingAddress] = useState('');
 
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +40,7 @@ export const CheckoutPage: React.FC = () => {
     if (currentUser) {
       if (!customerName && currentUser.name) setCustomerName(currentUser.name);
       if (!customerEmail && currentUser.email) setCustomerEmail(currentUser.email);
-      if (!customerPhone && currentUser.phone) setCustomerPhone(currentUser.phone);
+      if (!whatsApp.number && currentUser.phone) setWhatsApp(splitWhatsAppNumber(currentUser.phone));
     }
   }, [currentUser]);
 
@@ -111,8 +114,15 @@ export const CheckoutPage: React.FC = () => {
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!customerName.trim() || !customerEmail.trim() || !customerPhone.trim()) {
+    if (!customerName.trim() || !customerEmail.trim()) {
       setError('Please fill in all required contact information.');
+      return;
+    }
+
+    const whatsAppNumber = readWhatsAppNumber(whatsApp);
+    if ('error' in whatsAppNumber) {
+      setWhatsAppError(whatsAppNumber.error);
+      document.getElementById(whatsApp.country ? 'whatsapp-number' : 'whatsapp-country')?.focus();
       return;
     }
 
@@ -126,7 +136,7 @@ export const CheckoutPage: React.FC = () => {
       const result = await paymentService.initiate({
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
-        customerPhone: customerPhone.trim(),
+        customerPhone: whatsAppNumber.full,
         shippingAddress: shippingAddress.trim(),
         ...(appliedCoupon?.code ? { couponCode: appliedCoupon.code } : {}),
         items: cartItems.map((item) => ({
@@ -261,14 +271,13 @@ export const CheckoutPage: React.FC = () => {
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block mb-1.5">Phone Number</label>
-                      <input
-                        type="tel"
-                        required
-                        value={customerPhone}
-                        onChange={(e) => setCustomerPhone(e.target.value)}
-                        placeholder="+91 98765 43210"
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal focus:outline-none focus:ring-2 focus:ring-[#F5A623]/20"
+                      <WhatsAppNumberField
+                        value={whatsApp}
+                        onChange={(next) => {
+                          setWhatsApp(next);
+                          setWhatsAppError(null);
+                        }}
+                        error={whatsAppError}
                       />
                     </div>
 

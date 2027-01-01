@@ -192,8 +192,10 @@ export const initiatePhonePePayment = async (req: AuthRequest, res: Response): P
       return;
     }
     const phoneDigits = customerPhone.replace(/\D/g, '');
-    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
-      res.status(400).json({ success: false, message: 'Enter a valid phone number.' });
+    // With a country code (+65 8123 4567) a full number can be shorter than 10 digits in some countries.
+    const minDigits = customerPhone.startsWith('+') ? 7 : 10;
+    if (phoneDigits.length < minDigits || phoneDigits.length > 15) {
+      res.status(400).json({ success: false, message: 'Enter a valid WhatsApp number.' });
       return;
     }
     if (items.length === 0 || items.length > 30) {
