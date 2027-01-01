@@ -45,14 +45,20 @@ const CATEGORY_PILLS: { label: string; value: ProductCategory | 'All' }[] = [
 
 export const ProductListingPage: React.FC = () => {
   const { products, loading: productsLoading } = useProducts();
-  const { brands, loading: brandsLoading } = useBackendBrands();
+  const { allBrands: brands, loading: brandsLoading } = useBackendBrands();
   const routeSlug = (useParams<{ categorySlug?: string }>().categorySlug || '').trim().toLowerCase();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const filterParam = searchParams.get('filter')?.toLowerCase();
   // /category/:slug holds a category, or a whole brand for products that have no category.
-  const routeIsBrand = Boolean(routeSlug) && brands.some((brand) => brand.slug.toLowerCase() === routeSlug);
-  const brandParam = routeIsBrand ? routeSlug : (searchParams.get('brand') || '').trim().toLowerCase();
+  // Product breadcrumbs build a brand's address from its name, which a renamed brand's slug no longer matches.
+  const isCategorySlug = brands.some((brand) => brand.categories.some((item) => item.slug.toLowerCase() === routeSlug));
+  const routeBrand = routeSlug
+    ? brands.find((brand) => brand.slug.toLowerCase() === routeSlug) ||
+      (isCategorySlug ? undefined : brands.find((brand) => slugify(brand.name) === routeSlug))
+    : undefined;
+  const routeIsBrand = Boolean(routeBrand);
+  const brandParam = routeBrand ? routeBrand.slug.toLowerCase() : (searchParams.get('brand') || '').trim().toLowerCase();
   const categoryParam = routeIsBrand ? '' : routeSlug || (searchParams.get('category') || '').trim().toLowerCase();
   const searchParam = (searchParams.get('search') || searchParams.get('q') || '').trim();
   const selectedBrand = brands.find((brand) => brand.slug.toLowerCase() === brandParam);
@@ -67,6 +73,10 @@ export const ProductListingPage: React.FC = () => {
       products.find((p) => p.category && (p.categorySlug || slugify(p.category)).toLowerCase() === routeSlug)?.category
     : undefined;
   const listingName = selectedCategory?.name || selectedBrand?.name || routeName;
+
+  // The search API compares names, not slugs.
+  const searchBrand = selectedBrand?.name || brandParam;
+  const searchCategory = selectedCategory?.name || categoryParam;
 
   const [serverSearchResults, setServerSearchResults] = useState<Product[] | null>(null);
   const [isSearchingServer, setIsSearchingServer] = useState(false);
@@ -94,8 +104,8 @@ export const ProductListingPage: React.FC = () => {
       .search(
         {
           search: query,
-          category: categoryParam || undefined,
-          brand: brandParam || undefined,
+          category: searchCategory || undefined,
+          brand: searchBrand || undefined,
           sort: filters.sortBy,
           isBestSeller: filterParam === 'best-seller' || filterParam === 'best-sellers',
           limit: 200,
@@ -119,7 +129,7 @@ export const ProductListingPage: React.FC = () => {
       });
 
     return () => controller.abort();
-  }, [filters.searchQuery, filters.sortBy, categoryParam, brandParam, filterParam]);
+  }, [filters.searchQuery, filters.sortBy, searchCategory, searchBrand, filterParam]);
 
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [gridView, setGridView] = useState<ProductGridView>(readStoredProductGridView);
@@ -152,6 +162,8 @@ export const ProductListingPage: React.FC = () => {
     }
   };
 
+  const selectedBrandName = selectedBrand?.name.trim().toLowerCase();
+
   const newArrivalIds = useMemo(() => new Set(getNewArrivalProducts(products).map((p) => p.id)), [products]);
 
   // Filter & Sort Logic using server-side search results when searching, or catalog products
@@ -171,7 +183,12 @@ export const ProductListingPage: React.FC = () => {
 
       if (!usingServerSearch && brandParam) {
         const brandName = product.brand || product.software || product.company || '';
-        if (slugify(brandName) !== brandParam && brandName.trim().toLowerCase() !== brandParam) return false;
+        const nameKey = brandName.trim().toLowerCase();
+        const isBrand =
+          slugify(brandName) === brandParam ||
+          nameKey === brandParam ||
+          nameKey === selectedBrandName;
+        if (!isBrand) return false;
       }
       if (!usingServerSearch && categoryParam) {
         const categorySlug = (product.categorySlug || slugify(product.category || '')).toLowerCase();
@@ -227,7 +244,7 @@ export const ProductListingPage: React.FC = () => {
       }
       return 0; // featured default order
     });
-  }, [products, serverSearchResults, filters, filterParam, brandParam, categoryParam, newArrivalIds]);
+  }, [products, serverSearchResults, filters, filterParam, brandParam, selectedBrandName, categoryParam, newArrivalIds]);
 
   const activeCategoryPill =
     filters.categories.length === 1 ? filters.categories[0] : 'All';
@@ -240,7 +257,7 @@ export const ProductListingPage: React.FC = () => {
         <Helmet>
           <title>{`${routeName} | Civil DigitalStore`}</title>
           <meta name="description" content={`Browse ${routeName} products at Civil DigitalStore with instant digital delivery.`} />
-          <link rel="canonical" href={`${window.location.origin}${categoryPath(routeSlug)}`} />
+          <link rel="canonical" href={`${window.location.origin}${categoryPath(routeBrand?.slug || routeSlug)}`} />
         </Helmet>
       )}
       {/* Sticky Header */}

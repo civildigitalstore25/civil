@@ -24,15 +24,14 @@ type BrandMark = {
   image?: string;
   icon?: LucideIcon;
   color: string;
-  label?: string;
 };
 
 const BRAND_MARKS: Record<string, BrandMark> = {
-  autodesk: { image: '/mobilelogo/autocad.png', color: '#f59e0b', label: 'AutoDesk' },
+  autodesk: { image: '/mobilelogo/autocad.png', color: '#f59e0b' },
   microsoft: { image: '/mobilelogo/Microsoft_Logo.png', color: '#3b82f6' },
   adobe: { image: '/mobilelogo/adobe.png', color: '#ec4899' },
-  corel: { image: '/mobilelogo/corel.jpg', color: '#06b6d4', label: 'Corel' },
-  coreldraw: { image: '/mobilelogo/corel.jpg', color: '#06b6d4', label: 'Corel' },
+  corel: { image: '/mobilelogo/corel.jpg', color: '#06b6d4' },
+  coreldraw: { image: '/mobilelogo/corel.jpg', color: '#06b6d4' },
   antivirus: { icon: Shield, color: '#10b981' },
   projects: { icon: FolderOpen, color: '#a16207' },
   ebook: { image: ebooksLogo, color: '#7c3aed' },
@@ -194,7 +193,7 @@ export const SoftwareCollection: React.FC = () => {
                     className="pointer-events-none flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
                     style={{ backgroundColor: `${selectedMark.color}20` }}
                   >
-                    <MarkIcon mark={selectedMark} label={selectedMark.label || selected.name} className="h-4 w-4" />
+                    <MarkIcon mark={selectedMark} label={selected.name} className="h-4 w-4" />
                   </div>
                   <select
                     aria-label="Select brand"
@@ -207,7 +206,7 @@ export const SoftwareCollection: React.FC = () => {
                   >
                     {brands.map((brand) => (
                       <option key={brand._id} value={brand.slug}>
-                        {brandMark(brand.slug).label || brand.name}
+                        {brand.name}
                       </option>
                     ))}
                   </select>
@@ -218,7 +217,7 @@ export const SoftwareCollection: React.FC = () => {
               <div className="hidden sm:flex sm:flex-wrap sm:justify-center gap-2 lg:flex-nowrap lg:justify-between">
                 {brands.map((brand) => {
                   const mark = brandMark(brand.slug);
-                  const label = mark.label || brand.name;
+                  const label = brand.name;
                   const isActive = brand.slug === selected.slug;
                   return (
                     <button
@@ -243,7 +242,7 @@ export const SoftwareCollection: React.FC = () => {
               <div className="mb-8">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">
-                    {selectedMark.label || selected.name} categories
+                    {selected.name} categories
                   </h3>
                   <Link
                     to={`/products?brand=${encodeURIComponent(selected.slug)}`}

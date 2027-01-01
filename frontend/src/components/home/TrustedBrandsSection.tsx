@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useProducts } from '../../context/ProductContext';
+import { useBackendBrands } from '../../hooks/useBackendBrands';
 import { categoryPath } from '../../utils/categoryPath';
 import { slugify } from '../../utils/slugify';
 import HomeSectionHeading from './HomeSectionHeading';
@@ -29,15 +30,21 @@ const SECONDS_PER_LOGO = 3.5;
 /** Moving row of brand logos above the footer; a brand shows only while the store has an active product from it. */
 export const TrustedBrandsSection: React.FC = () => {
   const { products } = useProducts();
+  const { allBrands } = useBackendBrands();
 
   const brands = useMemo(() => {
+    // A renamed brand keeps its slug, so look the slug up by name.
+    const slugByName = new Map(allBrands.map((brand) => [brand.name.trim().toLowerCase(), brand.slug]));
     const stocked = new Set(
       products
         .filter((product) => product.status !== 'inactive' && product.status !== 'draft')
-        .flatMap((product) => [slugify(product.brand || ''), product.categorySlug || slugify(product.category || '')]),
+        .flatMap((product) => [
+          slugByName.get((product.brand || '').trim().toLowerCase()) || slugify(product.brand || ''),
+          product.categorySlug || slugify(product.category || ''),
+        ]),
     );
     return BRANDS.filter((brand) => stocked.has(brand.slug));
-  }, [products]);
+  }, [products, allBrands]);
 
   if (brands.length === 0) return null;
 

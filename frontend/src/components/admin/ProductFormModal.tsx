@@ -501,7 +501,12 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       name: name.trim() || 'Untitled Product',
       version: version.trim(),
       slug: slug ? slugify(slug) : slugify(version ? `${name} ${version}` : name || 'product'),
-      categorySlug: category ? category.toLowerCase().replace(/\s+/g, '-') : '',
+      // The brand list holds the real slug; a renamed category keeps its old one.
+      categorySlug: category
+        ? brandOptions.find((item) => item.name === brand)?.categories.find((item) => item.name === category)?.slug ||
+          (product?.category === category && product.categorySlug) ||
+          category.toLowerCase().replace(/\s+/g, '-')
+        : '',
       category,
       software: brand,
       brand,

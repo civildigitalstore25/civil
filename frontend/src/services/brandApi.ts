@@ -18,6 +18,7 @@ interface BrandResponse {
   success: boolean;
   brands?: BrandRecord[];
   brand?: BrandRecord;
+  updatedProducts?: number;
   message?: string;
 }
 
@@ -44,6 +45,25 @@ export const brandApi = {
     });
     if (!response.ok || !data.brand) throw new Error(data.message || 'Failed to add category');
     return data.brand;
+  },
+
+  /** Both renames also update the products that use the name, and return how many changed. */
+  async rename(brandId: string, name: string): Promise<number> {
+    const { response, data } = await apiRequest<BrandResponse>(`/brands/${brandId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    });
+    if (!response.ok) throw new Error(data.message || 'Failed to rename brand');
+    return data.updatedProducts ?? 0;
+  },
+
+  async renameCategory(brandId: string, slug: string, name: string): Promise<number> {
+    const { response, data } = await apiRequest<BrandResponse>(
+      `/brands/${brandId}/categories/${encodeURIComponent(slug)}`,
+      { method: 'PATCH', body: JSON.stringify({ name }) },
+    );
+    if (!response.ok) throw new Error(data.message || 'Failed to rename category');
+    return data.updatedProducts ?? 0;
   },
 
   async removeCategory(brandId: string, slug: string): Promise<void> {
