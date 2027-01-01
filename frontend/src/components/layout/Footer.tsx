@@ -12,11 +12,11 @@ export const Footer: React.FC = () => {
     <footer className="w-full bg-[#0D1624] text-slate-300 border-t border-slate-800/80 font-sans">
       {/* Top Main Section */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
-        {/* Mobile: brand block full width, the two link lists side by side, then support. */}
-        <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-7 sm:gap-8 lg:gap-12 items-start">
+        {/* Mobile: every block full width, with each link list split into two columns. */}
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-7 sm:gap-8 lg:gap-x-8 items-start">
           
-          {/* COLUMN 1: Logo + Description + Statistics (5 cols on lg) */}
-          <div className="col-span-2 md:col-span-1 lg:col-span-5 space-y-4 sm:space-y-6">
+          {/* COLUMN 1: Logo + Description + Statistics (4 cols on lg) */}
+          <div className="col-span-2 md:col-span-1 lg:col-span-4 space-y-4 sm:space-y-6">
             {/* Logo */}
             <Link to="/" className="inline-block group">
               <img
@@ -41,12 +41,12 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* COLUMN 2: Quick Links (2 cols on lg) */}
-          <div className="col-span-1 lg:col-span-2 space-y-3 sm:space-y-4">
+          {/* COLUMN 2: Quick Links, in two side-by-side lists (3 cols on lg) */}
+          <div className="col-span-2 md:col-span-1 lg:col-span-3 space-y-3 sm:space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
               QUICK LINKS
             </h4>
-            <ul className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-slate-400 font-medium">
+            <ul className="columns-2 gap-x-6 lg:gap-x-3 [&>li]:break-inside-avoid [&>li]:pb-1.5 sm:[&>li]:pb-2 text-xs sm:text-sm text-slate-400 font-medium">
               <li>
                 <Link to="/" className="hover:text-[#F5A623] transition-colors flex items-center gap-1.5 group">
                   <span className="hidden sm:inline text-[#F5A623] opacity-0 group-hover:opacity-100 transition-opacity">›</span>
@@ -107,11 +107,11 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* COLUMN 3: Software Directory (2 cols on lg) */}
-          <div className="col-span-1 lg:col-span-2 space-y-3 sm:space-y-4">
+          <div className="col-span-2 md:col-span-1 lg:col-span-2 space-y-3 sm:space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
               SOFTWARE DIRECTORY
             </h4>
-            <ul className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-slate-400 font-medium">
+            <ul className="columns-2 gap-x-6 lg:columns-1 [&>li]:break-inside-avoid [&>li]:pb-1.5 sm:[&>li]:pb-2 text-xs sm:text-sm text-slate-400 font-medium">
               {[
                 { name: 'AutoCAD', path: '/autocad-software/' },
                 { name: 'Revit', path: '/revit/' },
