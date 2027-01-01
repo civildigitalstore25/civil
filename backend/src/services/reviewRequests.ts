@@ -149,6 +149,12 @@ export const isSendingHour = (now: Date): boolean => {
   return hour >= 9 && hour < 20;
 };
 
+/** On from the first release, for orders paid from then on. After that the admin's saved choice stands. */
+const turnOnFirstTime = async (): Promise<void> => {
+  if (await ReviewRequestSettings.findOne({})) return;
+  await ReviewRequestSettings.create({ isActive: true, delayDays: DEFAULT_DELAY_DAYS, startedAt: new Date() });
+};
+
 export const startReviewRequests = (): void => {
   let running = false;
   const check = async () => {
@@ -163,6 +169,7 @@ export const startReviewRequests = (): void => {
       running = false;
     }
   };
+  void turnOnFirstTime().catch((error) => console.error('[reviews] could not turn on review requests:', error));
   setInterval(() => void check(), CHECK_EVERY_MS).unref();
   setTimeout(() => void check(), 60_000).unref();
 };

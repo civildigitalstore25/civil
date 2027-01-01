@@ -1,6 +1,6 @@
 import { model, type Document } from '../db/odm.js';
 
-/** "Please review your purchase" emails. The store keeps a single row; no row means off. */
+/** "Please review your purchase" emails. The store keeps a single row. */
 export interface IReviewRequestSettings extends Document {
   isActive: boolean;
   /** Days between payment (files are delivered at once) and the email. */
