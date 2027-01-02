@@ -42,6 +42,8 @@ export const AdminSalesOffersPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let active = true;
     salesOffersApi
@@ -57,7 +59,12 @@ export const AdminSalesOffersPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
+
+  const tryAgain = () => {
+    setMessage(null);
+    setAttempt((count) => count + 1);
+  };
 
   const change = (next: Partial<OfferSettings>) => {
     setSettings((current) => current && { ...current, ...next });
@@ -170,6 +177,11 @@ export const AdminSalesOffersPage: React.FC = () => {
       <p role="status" className={`text-sm font-semibold ${message?.isError ? 'text-rose-600' : 'text-emerald-700'}`}>
         {message?.text}
       </p>
+      {!settings && message && (
+        <button type="button" onClick={tryAgain} className={`${adminButtonClass.primary} mt-4`}>
+          Try again
+        </button>
+      )}
     </AdminLayout>
   );
 };
