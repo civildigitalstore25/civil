@@ -4,7 +4,6 @@ import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import HeroSection from '../components/home/HeroSection';
 import NewProductsTicker from '../components/home/NewProductsTicker';
-import HomeBanners from '../components/home/HomeBanners';
 import SoftwareCollection from '../components/home/SoftwareCollection';
 import BestSellersSection from '../components/home/BestSellersSection';
 import NewArrivalsSection from '../components/home/NewArrivalsSection';
@@ -35,7 +34,6 @@ export const HomePage = () => {
         {/* Moving list of the latest products */}
         <NewProductsTicker />
 
-        <HomeBanners />
         <HeroSection />
 
         {/* New Products */}
