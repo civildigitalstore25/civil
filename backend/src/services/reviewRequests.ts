@@ -5,6 +5,7 @@ import Product from '../models/Product.js';
 import Review from '../models/Review.js';
 import ReviewRequestSettings from '../models/ReviewRequestSettings.js';
 import { sendReviewRequestEmail } from './emailService.js';
+import type { SuggestedProduct } from './emailTemplates.js';
 
 const PURPOSE = 'order-review';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -13,6 +14,9 @@ const CHECK_EVERY_MS = 60 * 60 * 1000;
 const MAX_ORDER_AGE_DAYS = 30;
 const MAX_EMAILS_PER_CHECK = 50;
 const MAX_FAILURES = 5;
+const MAX_SUGGESTIONS = 3;
+/** The store's own Excel sheets, the same products the checkout add-on offers by itself. */
+const SUGGESTED_CATEGORY = 'excel-sheet-files';
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 
 export const DEFAULT_DELAY_DAYS = 3;
@@ -58,12 +62,44 @@ export const productImage = (product: { images?: string[]; imageUrl?: string }):
 export const orderAccountId = (order: Pick<IOrder, 'userId'>): string | null =>
   OBJECT_ID.test(String(order.userId || '')) ? String(order.userId) : null;
 
+/** Older orders can hold "productId::plan". */
+const orderedProductIds = (orders: Array<Pick<IOrder, 'items'>>): string[] => [
+  ...new Set(orders.flatMap((order) => order.items.map((item) => String(item.productId || '').split('::')[0] || ''))),
+];
+
+/** The most viewed sheets, without the ones in `boughtIds`. */
+export const suggestProducts = async (boughtIds: string[]): Promise<SuggestedProduct[]> => {
+  const bought = new Set(boughtIds);
+  const sheets = await Product.find({
+    categorySlug: SUGGESTED_CATEGORY,
+    status: 'active',
+    isOutOfStock: { $ne: true },
+  }).sort({ viewCount: -1 });
+  return sheets
+    .filter((product) => !bought.has(String(product._id)))
+    .slice(0, MAX_SUGGESTIONS)
+    .map((product) => ({
+      name: product.name,
+      url: `${config.frontendUrl.replace(/\/$/, '')}/${product.slug}?utm_source=review-email&utm_medium=email&utm_campaign=suggested-products`,
+      image: productImage(product),
+      // A deal or free offer can end before the email is opened.
+      price: product.isDeal || product.isFreeProduct ? 0 : product.price,
+    }));
+};
+
+const suggestionsFor = async (order: IOrder): Promise<SuggestedProduct[]> => {
+  const accountId = orderAccountId(order);
+  const paidOrders = await Order.find({
+    paymentStatus: 'Paid',
+    status: { $ne: 'Cancelled' },
+    $or: [{ customerEmail: order.customerEmail }, ...(accountId ? [{ userId: accountId }] : [])],
+  });
+  return suggestProducts(orderedProductIds(paidOrders));
+};
+
 /** Products of the order that are still on sale, and whether this buyer has reviewed each one. */
 export const reviewableProducts = async (order: IOrder): Promise<ReviewableProduct[]> => {
-  // Older orders can hold "productId::plan".
-  const ids = [...new Set(order.items.map((item) => String(item.productId || '').split('::')[0] || ''))].filter((id) =>
-    OBJECT_ID.test(id),
-  );
+  const ids = orderedProductIds([order]).filter((id) => OBJECT_ID.test(id));
   if (!ids.length) return [];
   const accountId = orderAccountId(order);
   const [products, reviews] = await Promise.all([
@@ -106,6 +142,7 @@ const askBuyer = async (order: IOrder): Promise<boolean> => {
   if (await Order.exists({ customerEmail: order.customerEmail, reviewEmailsOff: true })) return false;
   const products = (await reviewableProducts(order)).filter((product) => !product.reviewed);
   if (!products.length) return false;
+  const suggestions = await suggestionsFor(order);
 
   // Claimed first, so two running servers (during a deploy) can never email the same buyer twice.
   const claimed = await Order.findOneAndUpdate(
@@ -118,6 +155,7 @@ const askBuyer = async (order: IOrder): Promise<boolean> => {
     email: order.customerEmail,
     name: order.customerName,
     products,
+    suggestions,
     reviewUrl: reviewPageUrl(createReviewToken({ orderId: order.orderId })),
   });
   if (!sent) {

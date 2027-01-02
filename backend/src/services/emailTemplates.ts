@@ -82,12 +82,42 @@ export interface EmailOrder {
   offers?: OrderEmailOffers;
 }
 
+export interface SuggestedProduct {
+  name: string;
+  url: string;
+  image: string;
+  /** Before GST. 0 leaves the price out. */
+  price: number;
+}
+
 export interface ReviewRequestEmail {
   name: string;
   products: Array<{ id: string; name: string }>;
+  /** Other products to buy, shown below the stars. May be empty. */
+  suggestions: SuggestedProduct[];
   /** Private link to the review page, no login needed. */
   reviewUrl: string;
 }
+
+/** Mail apps such as Outlook cannot show WebP, so Cloudinary pictures are asked for as small JPEGs. */
+const emailImage = (src: string): string => {
+  const url = /^https?:\/\//i.test(src) ? src : `${siteUrl()}/${src.replace(/^\//, '')}`;
+  return url.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?=v\d+\/)/, '$1c_pad,b_white,w_192,h_192,f_jpg/');
+};
+
+const suggestionRow = (product: SuggestedProduct): string => {
+  const link = `href="${escapeHtml(product.url)}" style="text-decoration:none;`;
+  const image = product.image
+    ? `<td width="96" style="padding:0 14px 0 0;"><a ${link}"><img src="${escapeHtml(emailImage(product.image))}" alt="" width="96" height="96" style="display:block;width:96px;height:96px;border:0;border-radius:8px;"></a></td>`
+    : '';
+  const price = product.price > 0 ? `<p style="margin:4px 0 0;">${inr(product.price)} + GST</p>` : '';
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e2e8f0;"><tr><td style="padding:14px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${image}<td valign="middle" style="font-size:14px;line-height:1.5;"><a ${link}color:#0f172a;font-weight:bold;">${escapeHtml(product.name)}</a>${price}<p style="margin:4px 0 0;"><a ${link}color:#b45309;font-weight:bold;">View product</a></p></td></tr></table></td></tr></table>`;
+};
+
+const suggestionList = (products: SuggestedProduct[]): string =>
+  products.length
+    ? `<h2 style="margin:28px 0 12px;font-size:16px;color:#0f172a;">You may also like</h2>${products.map(suggestionRow).join('')}`
+    : '';
 
 /** One product with five stars. Each star opens the review page with that rating chosen. */
 const reviewRow = (product: { id: string; name: string }, reviewUrl: string): string => {
@@ -205,12 +235,12 @@ export const templates = {
   }),
 
   /** Sent once per order, a few days after delivery. */
-  reviewRequest: ({ name, products, reviewUrl }: ReviewRequestEmail) => ({
+  reviewRequest: ({ name, products, suggestions, reviewUrl }: ReviewRequestEmail) => ({
     subject: products.length === 1 ? `How is ${products[0]!.name} working for you?` : 'How are your purchases working for you?',
     html: renderLayout({
       title: 'How did we do?',
       preheader: 'Tap a star to leave a short review.',
-      bodyHtml: `<p>Hi ${escapeHtml(name)},</p><p>Thank you for buying from ${escapeHtml(config.brevoSenderName)}. Your honest review helps other engineers and architects choose. Tap a star to start. It takes about a minute, and you do not need to log in.</p>${products.map((product) => reviewRow(product, reviewUrl)).join('')}<p>Is something not working? <a href="${escapeHtml(siteUrl())}/contact-us" style="color:${BRAND};">Contact us</a> and we will help you.</p><p style="font-size:12px;color:#64748b;">We send this once for each order. <a href="${escapeHtml(`${reviewUrl}&stop=1`)}" style="color:#64748b;">Stop review emails</a></p>`,
+      bodyHtml: `<p>Hi ${escapeHtml(name)},</p><p>Thank you for buying from ${escapeHtml(config.brevoSenderName)}. Your honest review helps other engineers and architects choose. Tap a star to start. It takes about a minute, and you do not need to log in.</p>${products.map((product) => reviewRow(product, reviewUrl)).join('')}<p>Is something not working? <a href="${escapeHtml(siteUrl())}/contact-us" style="color:${BRAND};">Contact us</a> and we will help you.</p>${suggestionList(suggestions)}<p style="font-size:12px;color:#64748b;">We send this once for each order. <a href="${escapeHtml(`${reviewUrl}&stop=1`)}" style="color:#64748b;">Stop review emails</a></p>`,
     }),
   }),
 

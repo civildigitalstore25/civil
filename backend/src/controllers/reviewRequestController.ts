@@ -17,6 +17,7 @@ import {
   reviewableProducts,
   productImage,
   reviewPageUrl,
+  suggestProducts,
   type ReviewableProduct,
 } from '../services/reviewRequests.js';
 import { customerName, validateReviewInput } from './reviewController.js';
@@ -122,11 +123,15 @@ export const stopReviewRequests = async (req: Request, res: Response): Promise<v
 
 /* ------------------------------------------------------------------ admin */
 
-const sampleEmail = async (name: string) => ({
-  name,
-  products: await sampleProducts(),
-  reviewUrl: reviewPageUrl(createReviewToken({ preview: true })),
-});
+const sampleEmail = async (name: string) => {
+  const products = await sampleProducts();
+  return {
+    name,
+    products,
+    suggestions: await suggestProducts(products.map((product) => product.id)),
+    reviewUrl: reviewPageUrl(createReviewToken({ preview: true })),
+  };
+};
 
 const sendSettings = async (res: Response) => {
   const settings = await ReviewRequestSettings.findOne({});
