@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import AnnouncementBar from '../components/layout/AnnouncementBar';
 import Header from '../components/layout/Header';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
+import ThankYouOrder from '../components/orders/ThankYouOrder';
 import { useCart } from '../context/CartContext';
 import { paymentService, type PaymentStatusOrder } from '../services/paymentService';
-import { orderService } from '../services/orderService';
+import { mapBackendOrder, orderService } from '../services/orderService';
 import { guestOrderTokens } from '../services/guestOrderTokens';
 import { useAuth } from '../hooks/useAuth';
 import { trackPurchase } from '../utils/storeAnalytics';
@@ -15,25 +16,27 @@ import { posthogLog } from '../posthogLogs';
 
 const MAX_PENDING_CHECKS = 10;
 const CHECK_INTERVAL_MS = 3000;
-const AUTO_REDIRECT_SECONDS = 3;
+
+/** True the first time only: this page can be reopened later, when the cart already holds new products. */
+const firstVisitAfterPayment = (orderId: string): boolean => {
+  const key = `cart_cleared_${orderId}`;
+  try {
+    if (localStorage.getItem(key)) return false;
+    localStorage.setItem(key, '1');
+  } catch {
+    // Without storage the cart is emptied on every visit, as before.
+  }
+  return true;
+};
 
 export const PaymentResultPage: React.FC = () => {
   const { merchantOrderId = '' } = useParams();
-  const navigate = useNavigate();
   const { clearCart } = useCart();
   const { isAuthenticated } = useAuth();
-  // Guests have no My Orders: they go to their private order page (same link as in the email).
   const guestToken = guestOrderTokens.get(merchantOrderId);
-  const ordersTarget = isAuthenticated
-    ? '/account/orders'
-    : guestToken
-    ? `/order/${encodeURIComponent(merchantOrderId)}?token=${encodeURIComponent(guestToken)}`
-    : null;
-  const ordersLabel = isAuthenticated ? 'My Orders' : 'your order page';
   const [order, setOrder] = useState<PaymentStatusOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checks, setChecks] = useState(0);
-  const [countdown, setCountdown] = useState(AUTO_REDIRECT_SECONDS);
   const clearedRef = useRef(false);
 
   useEffect(() => {
@@ -67,7 +70,7 @@ export const PaymentResultPage: React.FC = () => {
             }
             posthogLog.info('payment confirmed', { item_count: itemCount });
           }
-          clearCart();
+          if (firstVisitAfterPayment(merchantOrderId)) clearCart();
           // Keep the local order cache for signed-in users only (shared computers + guests).
           if (isAuthenticated) {
             try {
@@ -101,41 +104,6 @@ export const PaymentResultPage: React.FC = () => {
   const failed = order?.paymentStatus === 'Failed';
   const pending = !error && (!order || order.paymentStatus === 'Pending');
 
-  // Automatic redirect countdown to My Orders once payment is confirmed
-  useEffect(() => {
-    if (!paid || !order || !ordersTarget) return;
-
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          navigate(ordersTarget, {
-            replace: true,
-            state: {
-              paymentSuccess: `Payment successful for Order #${order.orderId}! Your files are ready to download below.`,
-            },
-          });
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [paid, order, navigate, ordersTarget]);
-
-  const handleGoToOrders = () => {
-    if (!ordersTarget) return;
-    navigate(ordersTarget, {
-      replace: true,
-      state: {
-        paymentSuccess: order
-          ? `Payment successful for Order #${order.orderId}! Your files are ready to download below.`
-          : undefined,
-      },
-    });
-  };
-
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       <header className="sticky top-0 z-50 w-full shadow-sm">
@@ -144,6 +112,9 @@ export const PaymentResultPage: React.FC = () => {
         <Navbar />
       </header>
 
+      {paid && order ? (
+        <ThankYouOrder order={mapBackendOrder(order)} guestToken={guestToken} isSignedIn={isAuthenticated} />
+      ) : (
       <main className="flex-grow max-w-xl mx-auto w-full px-4 py-16 text-center space-y-6">
         {pending && (
           <>
@@ -155,73 +126,6 @@ export const PaymentResultPage: React.FC = () => {
                 : 'Please wait while we confirm your PhonePe payment. Do not close this page.'}
             </p>
           </>
-        )}
-
-        {paid && order && (
-          <div className="space-y-6 animate-fade-in">
-            <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mx-auto text-4xl text-emerald-600 shadow-xs">
-              &#10003;
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Payment Successful!</h2>
-              <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-                Thank you! Your order <span className="font-bold text-slate-800">#{order.orderId}</span> is confirmed.
-              </p>
-            </div>
-
-            {/* Purchased Items Preview */}
-            {order.items && order.items.length > 0 && (
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 text-left divide-y divide-slate-100 shadow-2xs max-w-lg mx-auto">
-                <div className="pb-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                  Purchased Products ({order.items.length})
-                </div>
-                {order.items.map((item, idx) => (
-                  <div key={idx} className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm">
-                    <div className="min-w-0">
-                      <p className="font-bold text-slate-900 truncate">{item.title}</p>
-                      <p className="text-[11px] font-semibold text-emerald-600">✓ Download ready</p>
-                    </div>
-                    <span className="font-extrabold text-slate-900 shrink-0">
-                      ₹{Number(item.price * item.quantity).toLocaleString('en-IN')}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {!ordersTarget && (
-              <div className="max-w-md mx-auto p-4 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 font-semibold">
-                We have emailed your private download link{order.customerEmail ? ` to ${order.customerEmail}` : ''}. Open it from
-                your inbox to download your files. Can't find it? Check spam, or contact us on WhatsApp with your order ID.
-              </div>
-            )}
-
-            {/* Countdown notice & Direct Navigate button */}
-            {ordersTarget && (
-            <div className="space-y-4 pt-2">
-              {!isAuthenticated && (
-                <p className="text-xs text-slate-500">
-                  We have also emailed this download link{order.customerEmail ? ` to ${order.customerEmail}` : ''}. Keep it safe -
-                  it works any time, no login needed.
-                </p>
-              )}
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 bg-emerald-50 border border-emerald-200 py-2 px-4 rounded-full">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                <span>Redirecting to {ordersLabel} in <strong className="text-emerald-800">{countdown}s</strong>...</span>
-              </div>
-
-              <div>
-                <button
-                  type="button"
-                  onClick={handleGoToOrders}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#F5A623] hover:bg-[#e0951a] text-white font-extrabold text-xs sm:text-sm px-8 py-3.5 rounded-xl shadow-md transition-all cursor-pointer"
-                >
-                  {isAuthenticated ? 'Go to My Orders & Download Files' : 'Open My Order & Download Files'} &rarr;
-                </button>
-              </div>
-            </div>
-            )}
-          </div>
         )}
 
         {(failed || error) && (
@@ -239,6 +143,7 @@ export const PaymentResultPage: React.FC = () => {
           </>
         )}
       </main>
+      )}
 
       <Footer />
     </div>

@@ -5,6 +5,7 @@ import { config } from '../config/index.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import googleDriveService from '../services/googleDriveService.js';
+import { findItemDriveLink } from '../services/orderFiles.js';
 import { guestTokenMatches, isAdminUser, userOrdersFilter, userOwnsOrder } from '../services/orderAccess.js';
 
 interface DownloadJwtPayload {
@@ -114,24 +115,11 @@ export const generateDownloadToken = async (req: AuthRequest, res: Response): Pr
     }
 
     // 5. Get the driveLink (from order item snapshot or product catalogue)
-    let driveLink = item.driveLink;
-    if (!driveLink) {
-      let prod: any = null;
-      if (/^[0-9a-fA-F]{24}$/.test(item.productId)) {
-        prod = await Product.findById(item.productId).select('driveLink');
-      }
-      if (!prod) {
-        prod = await Product.findOne({ slug: item.productId }).select('driveLink');
-      }
-      if (!prod && item.title) {
-        prod = await Product.findOne({ name: item.title }).select('driveLink');
-      }
-      if (prod?.driveLink) {
-        driveLink = prod.driveLink;
-        // Also persist driveLink to item for future instant requests
-        item.driveLink = driveLink || '';
-        await order.save().catch(() => {});
-      }
+    const driveLink = await findItemDriveLink(item);
+    if (driveLink && !item.driveLink) {
+      // Persist it on the item for future instant requests.
+      item.driveLink = driveLink;
+      await order.save().catch(() => {});
     }
 
     if (!driveLink) {

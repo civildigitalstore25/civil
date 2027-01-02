@@ -48,6 +48,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const hydratedUserIdRef = useRef<string | null>(null);
   const skipNextSyncRef = useRef(false);
+  const clearCountRef = useRef(0);
   const cartItemsRef = useRef<CartItem[]>(cartItems);
   cartItemsRef.current = cartItems;
 
@@ -74,10 +75,18 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let cancelled = false;
     const userId = currentUser.id;
     const localItems = cartItemsRef.current;
+    const clearsBefore = clearCountRef.current;
 
     void cartService.fetchMyCart().then((serverItems) => {
       if (cancelled) return;
       hydratedUserIdRef.current = userId;
+
+      // Emptied while this was loading (a payment was just confirmed): do not bring the old cart back.
+      if (clearCountRef.current !== clearsBefore) {
+        skipNextSyncRef.current = false;
+        void cartService.syncMyCart(cartItemsRef.current);
+        return;
+      }
 
       if (serverItems === null) {
         return;
@@ -244,6 +253,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const clearCart = () => {
+    clearCountRef.current += 1;
     skipNextSyncRef.current = true;
     setCartItems([]);
     cartService.clearCart();

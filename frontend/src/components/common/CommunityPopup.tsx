@@ -9,7 +9,9 @@ const TYPING_RETRY_MS = 5_000;
 const ASK_AGAIN_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Shown to every visitor, signed in or not, on all pages except the admin panel. */
-const isHidden = (pathname: string) => pathname === '/admin' || pathname.startsWith('/admin/');
+// Not on the thank you page either: it would cover the buyer's download buttons.
+const isHidden = (pathname: string) =>
+  pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/payment/');
 
 const readSaved = () => {
   try {

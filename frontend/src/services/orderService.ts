@@ -9,7 +9,7 @@ interface BackendOrderResponse {
   message?: string;
 }
 
-const mapBackendOrder = (raw: any): Order => ({
+export const mapBackendOrder = (raw: any): Order => ({
   id: raw.orderId || raw.id || raw._id,
   orderId: raw.orderId || raw.id || raw._id,
   userId: raw.userId || 'guest_user',

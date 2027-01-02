@@ -14,6 +14,7 @@ import {
   isAdminUser,
   userOwnsOrder,
 } from '../services/orderAccess.js';
+import { itemHasFile } from '../services/orderFiles.js';
 import { offersForPaidOrder, quoteReferral, type Buyer } from '../services/salesOffers.js';
 import { isDealActive, isFreeOfferActive } from '../utils/productSchedule.js';
 import {
@@ -73,15 +74,17 @@ const findProduct = async (rawId: string) => {
   return Product.findOne({ slug: baseId.toLowerCase() });
 };
 
-const presentOrder = (order: IOrder) => {
+const presentOrder = async (order: IOrder) => {
   const obj: any = order.toObject();
   delete obj.guestAccessTokenHashes;
   obj.id = obj.orderId;
-  obj.items = (obj.items || []).map((item: any) => {
-    const hasDownload = Boolean(item.driveLink);
-    delete item.driveLink;
-    return { ...item, hasDownload };
-  });
+  obj.items = await Promise.all(
+    (obj.items || []).map(async (item: any) => {
+      const hasDownload = await itemHasFile(item);
+      delete item.driveLink;
+      return { ...item, hasDownload };
+    })
+  );
   return obj;
 };
 
@@ -404,7 +407,7 @@ export const getPhonePePaymentStatus = async (req: AuthRequest, res: Response): 
       return;
     }
 
-    res.json({ success: true, order: presentOrder(order) });
+    res.json({ success: true, order: await presentOrder(order) });
   } catch (error: any) {
     console.error('PhonePe status check failed:', error);
     const status = error instanceof PhonePeError ? error.status : 500;
