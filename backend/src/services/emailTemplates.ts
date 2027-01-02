@@ -197,6 +197,9 @@ ${discount}
 </table>`;
 };
 
+/** The store's support number, as in the site's footer and contact page. */
+const WHATSAPP_HELP_URL = `https://wa.me/918807423228?text=${encodeURIComponent('Hi, I need help with my order.')}`;
+
 export const templates = {
   passwordReset: (name: string, resetUrl: string) => ({
     subject: `Reset your ${config.brevoSenderName} password`,
@@ -265,7 +268,7 @@ export const templates = {
     html: renderLayout({
       title: 'How did we do?',
       preheader: 'Tap a star to leave a short review.',
-      bodyHtml: `<p>Hi ${escapeHtml(name)},</p><p>Thank you for buying from ${escapeHtml(config.brevoSenderName)}. Your honest review helps other engineers and architects choose. Tap a star to start. It takes about a minute, and you do not need to log in.</p>${products.map((product) => reviewRow(product, reviewUrl)).join('')}<p>Is something not working? <a href="${escapeHtml(siteUrl())}/contact-us" style="color:${BRAND};">Contact us</a> and we will help you.</p>${suggestionList(suggestions)}<p style="font-size:12px;color:#64748b;">We send this once for each order. <a href="${escapeHtml(`${reviewUrl}&stop=1`)}" style="color:#64748b;">Stop review emails</a></p>`,
+      bodyHtml: `<p>Hi ${escapeHtml(name)},</p><p>Thank you for buying from ${escapeHtml(config.brevoSenderName)}. Your honest review helps other engineers and architects choose. Tap a star to start. It takes about a minute, and you do not need to log in.</p>${products.map((product) => reviewRow(product, reviewUrl)).join('')}<p>Is something not working? Message us on <a href="${WHATSAPP_HELP_URL}" style="color:#15803d;font-weight:bold;">WhatsApp&nbsp;+91&nbsp;88074&nbsp;23228</a> or <a href="${escapeHtml(siteUrl())}/contact-us" style="color:${BRAND};">contact us</a>, and we will help you.</p>${suggestionList(suggestions)}<p style="font-size:12px;color:#64748b;">We send this once for each order. <a href="${escapeHtml(`${reviewUrl}&stop=1`)}" style="color:#64748b;">Stop review emails</a></p>`,
     }),
   }),
 
