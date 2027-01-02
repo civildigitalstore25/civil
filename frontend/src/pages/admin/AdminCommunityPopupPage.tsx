@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { adminButtonClass } from '../../components/admin/AdminPageToolbar';
+import CommunityPopupStats from '../../components/admin/CommunityPopupStats';
 import CommunityPopupCard from '../../components/common/CommunityPopupCard';
 import { communityPopupApi, type CommunityOffer } from '../../services/communityPopupApi';
 
@@ -62,12 +63,13 @@ export const AdminCommunityPopupPage: React.FC = () => {
 
   return (
     <AdminLayout title="WhatsApp Popup">
+      <CommunityPopupStats />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <form onSubmit={(event) => void save(event)} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">Join our WhatsApp community</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Visitors see this popup after 15 seconds. It does not show in the cart or at checkout.
+              Visitors see this popup after 15 seconds. It shows on every page of the store.
             </p>
           </div>
 

@@ -45,6 +45,7 @@ export const CommunityPopup: React.FC = () => {
   const [popup, setPopup] = useState<{ inviteUrl: string; offer: CommunityOffer | null } | null>(null);
   const [step, setStep] = useState<'join' | 'offer'>(() => (readSaved() === 'code' ? 'offer' : 'join'));
   const openNow = useRef(step === 'offer');
+  const counted = useRef(false);
   const [answered, setAnswered] = useState(alreadyAnswered);
 
   useEffect(() => {
@@ -67,7 +68,13 @@ export const CommunityPopup: React.FC = () => {
         timer = setTimeout(open, TYPING_RETRY_MS);
         return;
       }
-      if (dialog && !dialog.open) dialog.showModal();
+      if (!dialog || dialog.open) return;
+      dialog.showModal();
+      // Once per page load, and not when it only comes back to show the coupon.
+      if (!counted.current && !openNow.current) {
+        counted.current = true;
+        communityPopupApi.count('shown');
+      }
     };
     timer = setTimeout(open, openNow.current ? 0 : OPEN_AFTER_MS);
     return () => {
@@ -82,7 +89,10 @@ export const CommunityPopup: React.FC = () => {
     remember(value);
     setAnswered(true);
   };
-  const close = () => answer(step === 'offer' ? 'joined' : String(Date.now()));
+  const close = () => {
+    if (step === 'join') communityPopupApi.count('closed');
+    answer(step === 'offer' ? 'joined' : String(Date.now()));
+  };
   const join = () => {
     if (!popup.offer) {
       answer('joined');
@@ -107,8 +117,14 @@ export const CommunityPopup: React.FC = () => {
         offer={popup.offer}
         step={step}
         // After the click, so the link is still on the page when the browser follows it.
-        onJoin={() => window.setTimeout(join)}
-        onAlreadyJoined={join}
+        onJoin={() => {
+          communityPopupApi.count('joinClicks');
+          window.setTimeout(join);
+        }}
+        onAlreadyJoined={() => {
+          communityPopupApi.count('alreadyJoined');
+          join();
+        }}
         onClose={close}
       />
     </dialog>

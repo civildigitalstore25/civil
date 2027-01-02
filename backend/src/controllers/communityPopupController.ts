@@ -1,6 +1,10 @@
 import type { Request, Response } from 'express';
 import Coupon from '../models/Coupon.js';
 import CommunityPopup from '../models/CommunityPopup.js';
+import CommunityPopupCount from '../models/CommunityPopupCount.js';
+import type { AuthRequest } from '../middlewares/authMiddleware.js';
+import { isAdminUser } from '../services/orderAccess.js';
+import { indiaHour } from '../services/viewCounts.js';
 
 /** Group and community invites (chat.whatsapp.com/CODE) or channels (whatsapp.com/channel/CODE), nothing else. */
 const cleanInviteUrl = (value: unknown): string | null => {
@@ -94,4 +98,30 @@ export const updateCommunityPopup = async (req: Request, res: Response): Promise
     await CommunityPopup.create({ inviteUrl, couponCode, isActive });
   }
   res.json({ success: true, inviteUrl, couponCode, isActive, offer: await readOffer(couponCode) });
+};
+
+const COUNTED_EVENTS = ['shown', 'joinClicks', 'alreadyJoined', 'closed'] as const;
+
+/** POST /api/community-popup/count { event } — adds one to today. Admins looking at their own store are not counted. */
+export const countCommunityPopupEvent = async (req: AuthRequest, res: Response): Promise<void> => {
+  const event = COUNTED_EVENTS.find((name) => name === req.body?.event);
+  if (!event) {
+    res.status(400).json({ success: false, message: 'Unknown popup event' });
+    return;
+  }
+  if (!isAdminUser(req.user)) {
+    const day = indiaHour(new Date()).slice(0, 10);
+    await CommunityPopupCount.updateOne({ day }, { $inc: { [event]: 1 }, $setOnInsert: { day } }, { upsert: true });
+  }
+  res.json({ success: true });
+};
+
+/** GET /api/community-popup/stats — one entry per day with any activity, newest first. */
+export const getCommunityPopupStats = async (_req: Request, res: Response): Promise<void> => {
+  const rows = await CommunityPopupCount.find({}).sort({ day: -1 });
+  res.json({
+    success: true,
+    today: indiaHour(new Date()).slice(0, 10),
+    days: rows.map(({ day, shown, joinClicks, alreadyJoined, closed }) => ({ day, shown, joinClicks, alreadyJoined, closed })),
+  });
 };

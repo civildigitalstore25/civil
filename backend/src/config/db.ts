@@ -10,6 +10,7 @@ import { BlogPost } from '../models/BlogPost.js';
 import { Brand } from '../models/Brand.js';
 import { Cart } from '../models/Cart.js';
 import { CommunityPopup } from '../models/CommunityPopup.js';
+import { CommunityPopupCount } from '../models/CommunityPopupCount.js';
 import { ContentTranslation } from '../models/ContentTranslation.js';
 import { Coupon } from '../models/Coupon.js';
 import { Order } from '../models/Order.js';
@@ -27,7 +28,7 @@ declare global {
   var __civilDbReady: Promise<void> | undefined;
 }
 
-export const ALL_MODELS = [User, Product, Order, Review, Cart, Coupon, Brand, Banner, BannerProducts, BlogPost, BlogCategory, BlogKeyword, BlogAutoSettings, CommunityPopup, ContentTranslation, ReviewRequestSettings, Subscriber, ViewCount, Referral, SalesOfferSettings];
+export const ALL_MODELS = [User, Product, Order, Review, Cart, Coupon, Brand, Banner, BannerProducts, BlogPost, BlogCategory, BlogKeyword, BlogAutoSettings, CommunityPopup, CommunityPopupCount, ContentTranslation, ReviewRequestSettings, Subscriber, ViewCount, Referral, SalesOfferSettings];
 
 export const connectDB = async (): Promise<void> => {
   try {
