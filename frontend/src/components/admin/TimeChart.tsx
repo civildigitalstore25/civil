@@ -113,6 +113,8 @@ export const TimeChart: React.FC<TimeChartProps> = ({
   const line = kind === 'area' ? smoothPath(settled) : '';
   const marked = active ?? known - 1;
   const columnWidth = Math.max(2, Math.min(24, band * 0.62));
+  // Another period draws itself in again; fresh numbers for the same period do not.
+  const period = `${buckets[0]?.start.getTime()}-${buckets[1]?.start.getTime()}`;
 
   return (
     <div ref={boxRef} className="relative w-full" style={{ height }}>
@@ -149,7 +151,7 @@ export const TimeChart: React.FC<TimeChartProps> = ({
           )}
 
           {kind === 'area' ? (
-            <>
+            <React.Fragment key={period}>
               <defs>
                 <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
                   <stop offset="0%" stopColor={series[0].color} stopOpacity={0.22} />
@@ -157,12 +159,13 @@ export const TimeChart: React.FC<TimeChartProps> = ({
                 </linearGradient>
               </defs>
               {settled.length > 1 && (
-                <path d={`${line}L${settled[settled.length - 1][0]},${baseline}L${settled[0][0]},${baseline}Z`} fill={`url(#${gradientId})`} />
+                <path className="chart-fade" d={`${line}L${settled[settled.length - 1][0]},${baseline}L${settled[0][0]},${baseline}Z`} fill={`url(#${gradientId})`} />
               )}
               {active !== null && <line x1={xOf(active)} x2={xOf(active)} y1={TOP} y2={baseline} stroke="#94a3b8" />}
-              <path d={line} fill="none" stroke={series[0].color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              <path className="chart-line" pathLength={1} d={line} fill="none" stroke={series[0].color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
               {unfinished && (
                 <path
+                  className="chart-fade"
                   d={`M${points[known - 2].join()}L${points[known - 1].join()}`}
                   stroke={series[0].color}
                   strokeWidth={2}
@@ -170,14 +173,19 @@ export const TimeChart: React.FC<TimeChartProps> = ({
                   strokeLinecap="round"
                 />
               )}
-              <circle cx={points[marked][0]} cy={points[marked][1]} r={5} fill={series[0].color} stroke="#fff" strokeWidth={2} />
-            </>
+              <circle className="chart-fade" cx={points[marked][0]} cy={points[marked][1]} r={5} fill={series[0].color} stroke="#fff" strokeWidth={2} />
+            </React.Fragment>
           ) : (
             buckets.map((bucket, i) => {
               let y = baseline;
               const drawn = series.filter((s) => s.values[i] > 0);
               return (
-                <g key={bucket.start.getTime()} opacity={active === null || active === i ? 1 : 0.45}>
+                <g
+                  key={`${period}-${bucket.start.getTime()}`}
+                  className="chart-column"
+                  style={{ animationDelay: `${Math.round((i / known) * 400)}ms` }}
+                  opacity={active === null || active === i ? 1 : 0.45}
+                >
                   {drawn.map((s, layer) => {
                     const full = (s.values[i] / top) * plotHeight;
                     const barHeight = Math.max(1, full - (layer > 0 ? GAP : 0));

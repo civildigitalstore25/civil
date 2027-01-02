@@ -16,6 +16,8 @@ import {
   sumSales,
 } from '../../utils/dashboardStats';
 import type { ViewPoint } from '../../services/productApi';
+import { useSeen } from '../../hooks/useSeen';
+import { AnimatedNumber } from './AnimatedNumber';
 import { TimeChart } from './TimeChart';
 
 const COLORS = { sales: '#D97706', paid: '#059669', unpaid: '#CBD5E1', users: '#7C3AED', views: '#2563EB' } as const;
@@ -44,11 +46,15 @@ interface GraphCardProps {
 
 const GraphCard: React.FC<GraphCardProps> = ({ title, subtitle, className = '', figure, emptyText, table, children }) => {
   const [showTable, setShowTable] = useState(false);
+  const { ref, seen } = useSeen<HTMLElement>();
   const Icon = showTable ? BarChart3 : Table2;
   const toggleLabel = showTable ? `Show ${title} as a graph` : `Show ${title} as a table`;
 
   return (
-    <section className={`flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs ${className}`}>
+    <section
+      ref={ref}
+      className={`flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs ${seen ? '' : 'chart-waiting'} ${className}`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-base font-extrabold text-slate-900">{title}</h3>
@@ -171,7 +177,9 @@ export const DashboardGraphs: React.FC<DashboardGraphsProps> = ({ allOrders, ord
         figure={
           sales > 0 && (
             <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-1">
-              <p className="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">{formatRupees(sales)}</p>
+              <p className="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">
+                <AnimatedNumber value={sales} format={formatRupees} />
+              </p>
               {change && (
                 <p className="flex items-center gap-1.5 text-xs text-slate-500">
                   <span className={`flex items-center gap-1 font-bold ${change.percent < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
@@ -214,7 +222,7 @@ export const DashboardGraphs: React.FC<DashboardGraphsProps> = ({ allOrders, ord
           rows: ORDER_STATUSES.map((status) => [status, formatCount(statusCounts[status]), share(statusCounts[status])]),
         }}
       >
-        <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+        <div className="chart-bar flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
           {ORDER_STATUSES.filter((status) => statusCounts[status] > 0).map((status) => (
             <span key={status} style={{ flexGrow: statusCounts[status], backgroundColor: STATUS_COLORS[status] }} />
           ))}
@@ -284,7 +292,7 @@ export const DashboardGraphs: React.FC<DashboardGraphsProps> = ({ allOrders, ord
                 <span className="shrink-0 font-extrabold text-slate-900">{formatRupees(product.sales)}</span>
               </div>
               <div
-                className="mt-1.5 h-2 min-w-1 rounded-r"
+                className="chart-bar mt-1.5 h-2 min-w-1 rounded-r"
                 style={{ width: `${(product.sales / topSales) * 100}%`, backgroundColor: COLORS.sales }}
               />
             </li>
@@ -299,7 +307,9 @@ export const DashboardGraphs: React.FC<DashboardGraphsProps> = ({ allOrders, ord
         emptyText={stats.views > 0 ? null : views ? 'No product views counted in this period.' : 'Product views are not available right now.'}
         figure={
           stats.views > 0 && (
-            <p className="mt-3 text-3xl font-black tracking-tight text-slate-900">{formatCount(stats.views)}</p>
+            <p className="mt-3 text-3xl font-black tracking-tight text-slate-900">
+              <AnimatedNumber value={stats.views} format={formatCount} />
+            </p>
           )
         }
         table={{
