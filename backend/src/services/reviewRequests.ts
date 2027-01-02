@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config/index.js';
 import Order, { type IOrder } from '../models/Order.js';
-import Product from '../models/Product.js';
+import Product, { type IProduct } from '../models/Product.js';
 import Review from '../models/Review.js';
 import ReviewRequestSettings from '../models/ReviewRequestSettings.js';
 import { sendReviewRequestEmail } from './emailService.js';
@@ -14,9 +14,11 @@ const CHECK_EVERY_MS = 60 * 60 * 1000;
 const MAX_ORDER_AGE_DAYS = 30;
 const MAX_EMAILS_PER_CHECK = 50;
 const MAX_FAILURES = 5;
-const MAX_SUGGESTIONS = 3;
-/** The store's own Excel sheets, the same products the checkout add-on offers by itself. */
-const SUGGESTED_CATEGORY = 'excel-sheet-files';
+const MAX_SUGGESTIONS = 4;
+/** The store's own Excel sheets fill the row when too few products are related. */
+const FALLBACK_CATEGORY = 'excel-sheet-files';
+/** Brands whose products are all different things. Elsewhere a category is one program in several versions. */
+const SINGLE_PRODUCT_BRANDS = ['ebook', 'projects'];
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 
 export const DEFAULT_DELAY_DAYS = 3;
@@ -67,24 +69,55 @@ const orderedProductIds = (orders: Array<Pick<IOrder, 'items'>>): string[] => [
   ...new Set(orders.flatMap((order) => order.items.map((item) => String(item.productId || '').split('::')[0] || ''))),
 ];
 
-/** The most viewed sheets, without the ones in `boughtIds`. */
-export const suggestProducts = async (boughtIds: string[]): Promise<SuggestedProduct[]> => {
-  const bought = new Set(boughtIds);
-  const sheets = await Product.find({
-    categorySlug: SUGGESTED_CATEGORY,
-    status: 'active',
-    isOutOfStock: { $ne: true },
-  }).sort({ viewCount: -1 });
-  return sheets
-    .filter((product) => !bought.has(String(product._id)))
-    .slice(0, MAX_SUGGESTIONS)
-    .map((product) => ({
-      name: product.name,
-      url: `${config.frontendUrl.replace(/\/$/, '')}/${product.slug}?utm_source=review-email&utm_medium=email&utm_campaign=suggested-products`,
-      image: productImage(product),
-      // A deal or free offer can end before the email is opened.
-      price: product.isDeal || product.isFreeProduct ? 0 : product.price,
-    }));
+const brandOf = (product: IProduct): string => String(product.brand || product.company || '').toLowerCase();
+
+/** The same for every version of a program, so a buyer of AutoCAD 2026 is not offered AutoCAD 2025, LT or Mac. */
+const programOf = (product: IProduct): string =>
+  SINGLE_PRODUCT_BRANDS.includes(brandOf(product)) || !product.categorySlug
+    ? String(product._id)
+    : product.categorySlug.replace(/^autocad-(lt|mac)$/, 'autocad');
+
+const hasSeveralPrices = (product: IProduct): boolean => {
+  const prices = [
+    product.ebookPriceINR,
+    product.hasLifetime && product.lifetimePriceINR,
+    product.hasMembership && product.membershipPriceINR,
+    ...(product.subscriptionDurations || []).map((row: { priceINR?: string; price?: string }) => row.priceINR || row.price),
+  ];
+  return new Set(prices.map(Number).filter((price) => price > 0)).size > 1;
+};
+
+/**
+ * Most viewed products of the brands in `orderedIds`, then Excel sheets. Leaves out everything in `ownedIds`,
+ * and shows each program once.
+ */
+export const suggestProducts = async (orderedIds: string[], ownedIds = orderedIds): Promise<SuggestedProduct[]> => {
+  const products = await Product.find({}).sort({ viewCount: -1 });
+  const owned = new Set(ownedIds);
+  const brands = new Set(
+    products.filter((product) => orderedIds.includes(String(product._id))).map(brandOf).filter(Boolean),
+  );
+  const seen = new Set(products.filter((product) => owned.has(String(product._id))).map(programOf));
+  const onSale = products.filter((product) => product.status === 'active' && !product.isOutOfStock);
+  const ranked = [
+    ...onSale.filter((product) => brands.has(brandOf(product))),
+    ...onSale.filter((product) => product.categorySlug === FALLBACK_CATEGORY),
+  ];
+  const chosen: IProduct[] = [];
+  for (const product of ranked) {
+    if (chosen.length === MAX_SUGGESTIONS) break;
+    if (seen.has(programOf(product))) continue;
+    seen.add(programOf(product));
+    chosen.push(product);
+  }
+  return chosen.map((product) => ({
+    name: product.name,
+    url: `${config.frontendUrl.replace(/\/$/, '')}/${product.slug}?utm_source=review-email&utm_medium=email&utm_campaign=suggested-products`,
+    image: productImage(product),
+    // A deal or free offer can end before the email is opened.
+    price: product.isDeal || product.isFreeProduct ? 0 : product.price,
+    priceVaries: hasSeveralPrices(product),
+  }));
 };
 
 const suggestionsFor = async (order: IOrder): Promise<SuggestedProduct[]> => {
@@ -94,7 +127,7 @@ const suggestionsFor = async (order: IOrder): Promise<SuggestedProduct[]> => {
     status: { $ne: 'Cancelled' },
     $or: [{ customerEmail: order.customerEmail }, ...(accountId ? [{ userId: accountId }] : [])],
   });
-  return suggestProducts(orderedProductIds(paidOrders));
+  return suggestProducts(orderedProductIds([order]), orderedProductIds(paidOrders));
 };
 
 /** Products of the order that are still on sale, and whether this buyer has reviewed each one. */

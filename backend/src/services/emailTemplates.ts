@@ -86,8 +86,10 @@ export interface SuggestedProduct {
   name: string;
   url: string;
   image: string;
-  /** Before GST. 0 leaves the price out. */
+  /** Lowest price, before GST. 0 leaves the price out. */
   price: number;
+  /** The product has plans with different prices. */
+  priceVaries: boolean;
 }
 
 export interface ReviewRequestEmail {
@@ -102,22 +104,45 @@ export interface ReviewRequestEmail {
 /** Mail apps such as Outlook cannot show WebP, so Cloudinary pictures are asked for as small JPEGs. */
 const emailImage = (src: string): string => {
   const url = /^https?:\/\//i.test(src) ? src : `${siteUrl()}/${src.replace(/^\//, '')}`;
-  return url.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?=v\d+\/)/, '$1c_pad,b_white,w_192,h_192,f_jpg/');
+  return url.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?=v\d+\/)/, '$1c_pad,b_white,w_240,h_240,f_jpg/');
 };
 
-const suggestionRow = (product: SuggestedProduct): string => {
-  const link = `href="${escapeHtml(product.url)}" style="text-decoration:none;`;
+/** Four columns are narrow on a phone, so a long name ends at a whole word. */
+const shortName = (name: string): string =>
+  name.length <= 44 ? name : `${name.slice(0, 43).replace(/[\s\p{P}]+\S*$/u, '')}\u2026`;
+
+const suggestionCell = (content: string): string =>
+  `<td width="25%" valign="top" align="center" style="padding:0 4px 4px;font-size:12px;line-height:1.4;">${content}</td>`;
+
+const suggestionLink = (product: SuggestedProduct, style: string, content: string): string =>
+  `<a href="${escapeHtml(product.url)}" style="text-decoration:none;${style}">${content}</a>`;
+
+const suggestionTitle = (product: SuggestedProduct): string => {
   const image = product.image
-    ? `<td width="96" style="padding:0 14px 0 0;"><a ${link}"><img src="${escapeHtml(emailImage(product.image))}" alt="" width="96" height="96" style="display:block;width:96px;height:96px;border:0;border-radius:8px;"></a></td>`
+    ? suggestionLink(
+        product,
+        '',
+        `<img src="${escapeHtml(emailImage(product.image))}" alt="" width="120" style="display:block;width:100%;max-width:120px;height:auto;margin:0 auto 8px;border:0;">`,
+      )
     : '';
-  const price = product.price > 0 ? `<p style="margin:4px 0 0;">${inr(product.price)} + GST</p>` : '';
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e2e8f0;"><tr><td style="padding:14px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${image}<td valign="middle" style="font-size:14px;line-height:1.5;"><a ${link}color:#0f172a;font-weight:bold;">${escapeHtml(product.name)}</a>${price}<p style="margin:4px 0 0;"><a ${link}color:#b45309;font-weight:bold;">View product</a></p></td></tr></table></td></tr></table>`;
+  return image + suggestionLink(product, 'color:#0f172a;font-weight:bold;', escapeHtml(shortName(product.name)));
 };
 
-const suggestionList = (products: SuggestedProduct[]): string =>
-  products.length
-    ? `<h2 style="margin:28px 0 12px;font-size:16px;color:#0f172a;">You may also like</h2>${products.map(suggestionRow).join('')}`
-    : '';
+const suggestionPrice = (product: SuggestedProduct): string => {
+  const price =
+    product.price > 0
+      ? `${product.priceVaries ? 'From ' : ''}${inr(product.price)}<br><span style="color:#64748b;">+ GST</span><br>`
+      : '';
+  return price + suggestionLink(product, 'color:#b45309;font-weight:bold;line-height:28px;', 'View');
+};
+
+/** One row of up to four products, side by side on phones too. Prices line up under names of any length. */
+const suggestionList = (products: SuggestedProduct[]): string => {
+  if (!products.length) return '';
+  const row = (content: (product: SuggestedProduct) => string) =>
+    `<tr>${products.map((product) => suggestionCell(content(product))).join('')}</tr>`;
+  return `<h2 style="margin:28px 0 14px;font-size:16px;color:#0f172a;">You may also like</h2><table role="presentation" width="${products.length * 25}%" cellpadding="0" cellspacing="0" style="table-layout:fixed;margin:0 0 20px;">${row(suggestionTitle)}${row(suggestionPrice)}</table>`;
+};
 
 /** One product with five stars. Each star opens the review page with that rating chosen. */
 const reviewRow = (product: { id: string; name: string }, reviewUrl: string): string => {
