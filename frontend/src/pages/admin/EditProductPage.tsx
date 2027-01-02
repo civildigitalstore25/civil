@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { ProductFormModal } from '../../components/admin/ProductFormModal';
 import { useProducts } from '../../context/ProductContext';
@@ -8,6 +8,7 @@ import type { Product } from '../../types/product';
 export const EditProductPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { products, updateProduct } = useProducts();
 
   const product = products.find((p) => p.id === id || p._id === id) || null;
@@ -42,6 +43,7 @@ export const EditProductPage: React.FC = () => {
         isOpen
         onClose={() => navigate('/admin/products')}
         product={product}
+        focusDownloadLink={Boolean(location.state?.focusDownloadLink)}
         onSubmit={handleFormSubmit}
       />
     </AdminLayout>

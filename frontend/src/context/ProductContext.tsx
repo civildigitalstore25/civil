@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import type { Product } from '../types/product';
 import { productApi } from '../services/productApi';
+import { useAuth } from '../hooks/useAuth';
 
 interface ProductContextType {
   products: Product[];
@@ -27,6 +28,8 @@ const ProductContext = createContext<ProductContextType | undefined>(undefined);
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const { currentUser } = useAuth();
+  const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'superadmin';
 
   const refreshProducts = useCallback(async () => {
     setLoading(true);
@@ -44,6 +47,19 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     void refreshProducts();
   }, [refreshProducts]);
+
+  // Products loaded before an admin signs in come without their private download link.
+  // Load them once more, so a product is not shown (or saved) as having no link.
+  const adminReloadDone = useRef(false);
+  useEffect(() => {
+    if (!isAdmin) {
+      adminReloadDone.current = false;
+      return;
+    }
+    if (loading || adminReloadDone.current || !products.some((p) => p.driveLink === undefined)) return;
+    adminReloadDone.current = true;
+    void refreshProducts();
+  }, [isAdmin, loading, products, refreshProducts]);
 
   const getProductBySlug = useCallback(
     (slug: string) => {

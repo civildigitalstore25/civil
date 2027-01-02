@@ -15,6 +15,7 @@ import {
   FileEdit,
   FileSpreadsheet,
   Layers,
+  Link2Off,
   Loader2,
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
@@ -28,6 +29,9 @@ import { AdminProductLink } from '../../components/admin/AdminProductLink';
 import { useProducts } from '../../context/ProductContext';
 import type { Product } from '../../types/product';
 import { isWithinDateRange, type DateRangeValue } from '../../utils/dateRange';
+
+/** An absent field means the link was not loaded, so only a known empty link counts as missing. */
+const isMissingDownloadLink = (p: Product) => p.driveLink !== undefined && !p.driveLink?.trim();
 
 export const AdminProductsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -48,6 +52,7 @@ export const AdminProductsPage: React.FC = () => {
   const [selectedBrand, setSelectedBrand] = useState<string>('All Brands');
   const [selectedStatus, setSelectedStatus] = useState<string>('All Status');
   const [isBestSellerOnly, setIsBestSellerOnly] = useState(false);
+  const [isMissingLinkOnly, setIsMissingLinkOnly] = useState(false);
   const [dateRange, setDateRange] = useState<DateRangeValue>('all');
 
   // Pagination State
@@ -113,6 +118,7 @@ export const AdminProductsPage: React.FC = () => {
       active: activeCount,
       inactive: inactiveCount,
       draft: draftCount,
+      missingLink: productsInRange.filter(isMissingDownloadLink).length,
     };
   }, [productsInRange]);
 
@@ -187,9 +193,18 @@ export const AdminProductsPage: React.FC = () => {
       // Best Seller Checkbox
       const matchesBestSeller = !isBestSellerOnly || Boolean(p.isBestSeller);
 
-      return matchesStatus && matchesSearch && matchesCategory && matchesBrand && matchesBestSeller;
+      const matchesMissingLink = !isMissingLinkOnly || isMissingDownloadLink(p);
+
+      return (
+        matchesStatus &&
+        matchesSearch &&
+        matchesCategory &&
+        matchesBrand &&
+        matchesBestSeller &&
+        matchesMissingLink
+      );
     });
-  }, [productsInRange, debouncedSearch, selectedCategory, selectedBrand, selectedStatus, isBestSellerOnly]);
+  }, [productsInRange, debouncedSearch, selectedCategory, selectedBrand, selectedStatus, isBestSellerOnly, isMissingLinkOnly]);
 
   // Reset page when filter or items-per-page changes
   const handleFilterChange = (setter: (val: any) => void, val: any) => {
@@ -205,6 +220,7 @@ export const AdminProductsPage: React.FC = () => {
     setSelectedBrand('All Brands');
     setSelectedStatus('All Status');
     setIsBestSellerOnly(false);
+    setIsMissingLinkOnly(false);
     setDateRange('all');
     setCurrentPage(1);
   };
@@ -410,6 +426,21 @@ export const AdminProductsPage: React.FC = () => {
               }`}
             >
               Drafts ({productStats.draft})
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={!showTrash && isMissingLinkOnly}
+              onClick={() => handleFilterChange(setIsMissingLinkOnly, showTrash || !isMissingLinkOnly)}
+              title="Show only products without a Storage Download Link"
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
+                !showTrash && isMissingLinkOnly
+                  ? 'bg-red-600 text-white shadow-xs'
+                  : 'bg-red-50 text-red-700 hover:bg-red-100'
+              }`}
+            >
+              <Link2Off className="w-3.5 h-3.5" />
+              No download link ({productStats.missingLink})
             </button>
 
             <button
@@ -805,16 +836,25 @@ export const AdminProductsPage: React.FC = () => {
                     const companyName = product.company || brandName;
                     const isDraft = product.status === 'draft';
                     const isInactive = product.status === 'inactive';
+                    const isMissingLink = isMissingDownloadLink(product);
 
                     return (
                       <tr
                         key={product.id}
                         className={`transition-colors ${
-                          isSelected ? 'bg-amber-50/50' : 'hover:bg-slate-50/80'
+                          isSelected
+                            ? 'bg-amber-50/50'
+                            : isMissingLink
+                            ? 'bg-red-50 hover:bg-red-100/70'
+                            : 'hover:bg-slate-50/80'
                         }`}
                       >
                         {/* 1. Selection Checkbox */}
-                        <td className="py-3.5 px-4 text-center">
+                        <td
+                          className={`py-3.5 px-4 text-center ${
+                            isMissingLink ? 'shadow-[inset_4px_0_0_#dc2626]' : ''
+                          }`}
+                        >
                           <input
                             type="checkbox"
                             checked={isSelected}
@@ -876,6 +916,22 @@ export const AdminProductsPage: React.FC = () => {
                               </div>
 
                               <AdminProductLink product={product} />
+
+                              {isMissingLink && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigate(`/admin/products/${product.id}/edit`, {
+                                      state: { focusDownloadLink: true },
+                                    })
+                                  }
+                                  aria-label={`Add download link for ${product.name}`}
+                                  className="mt-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[10px] font-extrabold transition-colors cursor-pointer"
+                                >
+                                  <Link2Off className="w-3 h-3" />
+                                  <span>No download link - Add now</span>
+                                </button>
+                              )}
                             </div>
                           </div>
                         </td>

@@ -40,6 +40,8 @@ interface ProductFormModalProps {
     data: Partial<Product> & { name: string; price: number },
     isDraft?: boolean
   ) => { success: boolean; error?: string } | Promise<{ success: boolean; error?: string }>;
+  /** Open on the Storage Download Link box. */
+  focusDownloadLink?: boolean;
 }
 
 export const ProductFormModal: React.FC<ProductFormModalProps> = ({
@@ -48,6 +50,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   product,
   onSubmit,
   asPage = false,
+  focusDownloadLink = false,
 }) => {
   const isEditing = Boolean(product);
   const isEditingDraft = product?.status === 'draft';
@@ -55,7 +58,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   // Navigation Tab State
   const [activeTab, setActiveTab] = useState<
     'basic' | 'descriptions' | 'pricing' | 'media' | 'deals' | 'dynamic' | 'seo'
-  >('basic');
+  >(focusDownloadLink ? 'media' : 'basic');
 
   // Form States matching ProductForm
   const [name, setName] = useState('');
@@ -555,7 +558,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       videoUrl: videoUrl.trim(),
       activationVideoUrl: activationVideoUrl.trim(),
       instagramReels,
-      driveLink: driveLink.trim(),
+      // When the saved link was never loaded, leave it out so saving cannot erase it.
+      driveLink: driveLink.trim() || (product && product.driveLink === undefined ? undefined : ''),
 
       faqs: faqs.filter((item) => item.question.trim() || item.answer.trim()),
       keyFeatures: keyFeatures.filter((item) => item.title.trim() || item.description.trim()),
@@ -1363,6 +1367,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   </label>
                   <input
                     type="text"
+                    autoFocus={focusDownloadLink}
                     placeholder="https://drive.google.com/..."
                     value={driveLink}
                     onChange={(e) => setDriveLink(e.target.value)}
